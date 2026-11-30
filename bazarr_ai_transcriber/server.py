@@ -15,6 +15,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, Red
 
 from . import __version__, asr, llm, settings
 from .setup import Setup, SetupError
+from .update import Updater
 from .auto import Auto
 from .config import Config
 from .jobs import Jobs
@@ -31,6 +32,7 @@ def create_app(config_path):
     auto = Auto(cfg, os.path.join(cfg.data_dir, "auto.json"))
     auto.jobs = jobs
     wizard = Setup(cfg)
+    updater = Updater(cfg)
     app = FastAPI(title="bazarr-ai-transcriber", version=__version__)
 
     # Bazarr's Whisper provider can't send credentials: /asr and /detect-language are only
@@ -214,7 +216,9 @@ def create_app(config_path):
     def api_status(history: int = Query(50)):
         s = status()
         s["history"] = s["history"][:max(0, history)]
-        return {**s, "auto": auto_status(), "now": time.time()}
+        u = updater.status()
+        return {**s, "auto": auto_status(), "now": time.time(),
+                "update": {k: u[k] for k in ("available", "latest", "can_update", "blocker", "progress", "current")}}
 
     @app.get("/", response_class=HTMLResponse)
     def page():
@@ -279,6 +283,27 @@ def create_app(config_path):
         if step not in calls:
             raise HTTPException(404, f"unknown setup step {step}")
         return await anyio.to_thread.run_sync(lambda: _wiz(calls[step]))
+
+    # ---------------- updates ----------------
+    @app.get("/api/update")
+    def update_status():
+        return updater.status()
+
+    @app.post("/api/update/check")
+    def update_check():
+        return updater.check()
+
+    @app.post("/api/update/apply")
+    async def update_apply(request: Request):
+        if not request.headers.get("content-type", "").startswith("application/json"):
+            raise HTTPException(415, "send application/json")
+        tag = (await request.json()).get("tag") or ""
+        if jobs.snapshot()["active"]:
+            return JSONResponse({"ok": False, "error": "a job is running; update when it's done"}, 409)
+        try:
+            return updater.apply(tag)
+        except RuntimeError as e:
+            return JSONResponse({"ok": False, "error": str(e)}, 409)
 
     @app.post("/api/restart")
     def restart():

@@ -56,6 +56,7 @@ FIELDS = [
     ("auto.transcribe_timeout", "int", {"min": 60, "max": 86400}),
     ("auto.translate_timeout", "int", {"min": 60, "max": 86400}),
     ("auto.bazarr.url", "str", {}),
+    ("update.check", "bool", {}),
     # whisper
     ("asr.engine", "enum", {"choices": ["auto", "whisper.cpp", "faster-whisper"]}),
     ("asr.model", "str", {}),

@@ -91,6 +91,8 @@ DEFAULTS = {
                    "config_file": None},
     },
     "history_size": 200,
+    # release check: GitHub Releases of the repo this copy was cloned from (or `repo: owner/name`)
+    "update": {"check": True, "interval_hours": 12, "repo": None, "api": "https://api.github.com"},
 }
 
 _SHORT_ENV = {"BAT_HOST": "server.host", "BAT_PORT": "server.port", "BAT_TOKEN": "server.token",

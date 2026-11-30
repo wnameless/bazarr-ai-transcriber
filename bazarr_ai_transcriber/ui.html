@@ -96,6 +96,8 @@ const I18N = {
   item:"項目", missing:"缺", state:"狀態", actions:"", missing_for:"已缺",
   st_waiting:"等待中，還有 {d} 天", st_eligible:"下次排程會處理", st_forced:"排隊中", st_skipped:"已略過", st_processing:"處理中",
   cnt:"{q} 部待處理 · {w} 部等待中",
+  upd_new:"有新版本", upd_current:"（目前 v{v}）", upd_btn:"更新到 {v}", upd_notes:"更新內容", upd_manual:"無法一鍵更新：",
+  upd_confirm:"更新到 {v}？服務會重啟約半分鐘；新版本起不來會自動退回原版本。", upd_running:"更新中", upd_failed:"更新失敗：", upd_done:"已更新到 {v}",
   process_now:"立即處理", skip:"略過", unskip:"取消略過",
   nothing_missing:"沒有缺字幕的項目 🎉", last_run:"上次執行", last_run_ago:"上次執行（{t}前）", never:"還沒執行過",
   out_done:"完成", out_failed:"失敗", out_skipped:"略過", out_stopped:"中止", out_error:"錯誤",
@@ -110,7 +112,7 @@ const I18N = {
   default_is:"預設：{v}", add_step:"＋ 新增一層", remove:"移除", up:"上移", down:"下移", none:"（無）",
   locked:"由環境變數設定，這裡不能改",
   other_engines:"其他引擎（切換「翻譯引擎」或在備援裡用到時才需要）",
-  g_translate:"翻譯", g_engines:"各引擎的模型", g_fallback:"額度備援", g_nightly:"每晚補字幕排程", g_asr:"語音辨識（Whisper）",
+  g_translate:"翻譯", g_engines:"各引擎的模型", g_fallback:"額度備援", g_nightly:"每晚補字幕排程", g_asr:"語音辨識（Whisper）", g_update:"更新",
   config_error:"設定檔有錯，正在使用上一份可用設定：", plan_error:"讀取 Bazarr 失敗：", min_ago:"{n} 前",
   confirm_skip:"略過「{t}」？之後不會自動處理，可以再取消略過。",
   f:{
@@ -145,6 +147,7 @@ const I18N = {
    "auto.transcribe_timeout":["語音辨識等待上限（秒）",""],
    "auto.translate_timeout":["翻譯等待上限（秒）",""],
    "auto.bazarr.url":["Bazarr 網址",""],
+   "update.check":["自動檢查新版本","每 12 小時看一次 GitHub 上的正式版本（不會自動安裝）"],
    "asr.engine":["Whisper 引擎","auto：有裝 whisper.cpp（whisper-cli）就用它，支援 Mac、NVIDIA、AMD、Intel GPU 和 CPU（依它編譯時選的後端）；沒有的話用 faster-whisper（NVIDIA GPU 或 CPU）"],
    "asr.model":["Whisper 模型","auto＝whisper-large-v3-turbo（依引擎自動換成對應格式）"],
    "asr.device":["faster-whisper 裝置","auto：有 NVIDIA GPU 就用 cuda，否則 cpu"],
@@ -167,6 +170,8 @@ const I18N = {
   item:"Item", missing:"Missing", state:"Status", actions:"", missing_for:"Missing for",
   st_waiting:"Waiting, {d} days left", st_eligible:"Next run", st_forced:"Queued", st_skipped:"Skipped", st_processing:"Processing",
   cnt:"{q} to process · {w} waiting",
+  upd_new:"New version", upd_current:"(you have v{v})", upd_btn:"Update to {v}", upd_notes:"What's new", upd_manual:"Can't update from here:",
+  upd_confirm:"Update to {v}? The service restarts for about half a minute; if the new version doesn't start, it rolls back.", upd_running:"Updating", upd_failed:"Update failed:", upd_done:"Updated to {v}",
   process_now:"Process now", skip:"Skip", unskip:"Unskip",
   nothing_missing:"Nothing missing 🎉", last_run:"Last run", last_run_ago:"Last run ({t} ago)", never:"Never run",
   out_done:"done", out_failed:"failed", out_skipped:"skipped", out_stopped:"stopped", out_error:"error",
@@ -181,7 +186,7 @@ const I18N = {
   default_is:"default: {v}", add_step:"+ Add step", remove:"Remove", up:"Up", down:"Down", none:"(none)",
   locked:"set by an environment variable",
   other_engines:"Other engines (only used when selected above or in the fallback chain)",
-  g_translate:"Translation", g_engines:"Models per engine", g_fallback:"Quota fallback", g_nightly:"Nightly gap filler", g_asr:"Transcription (Whisper)",
+  g_translate:"Translation", g_engines:"Models per engine", g_fallback:"Quota fallback", g_nightly:"Nightly gap filler", g_asr:"Transcription (Whisper)", g_update:"Updates",
   config_error:"Config file error, using the last good config: ", plan_error:"Could not read Bazarr: ", min_ago:"{n} ago",
   confirm_skip:"Skip “{t}”? It won't be processed automatically until unskipped.",
   f:{}
@@ -212,12 +217,13 @@ async function api(path, opt={}) {
 }
 
 // ---------------- polling ----------------
-function busy() { return S && (S.active.length || S.auto.running || (S.auto.forced || []).length); }
+function busy() { return S && (S.active.length || S.auto.running || (S.auto.forced || []).length
+  || (S.update && S.update.progress && S.update.progress.state === "running")); }
 async function poll() {
   clearTimeout(timer);
   if (!document.hidden) {
     try { S = await api(`/api/status?history=${tab === "history" ? 200 : 8}`); render(); }
-    catch (e) { $("#ver").innerHTML = `<span class="bad">offline</span>`; }
+    catch (e) { $("#ver").innerHTML = `<span class="bad">offline</span>`; if (S && S.update && S.update.progress) S.update.progress.time = Date.now() / 1000; }
   }
   timer = setTimeout(poll, busy() ? 2000 : 8000);
 }
@@ -240,8 +246,10 @@ function render() {
   if (!S) return;
   $("#ver").textContent = "v" + S.version;
   if (tab === "settings" || tab === "setup") return;  // own renderers; don't wipe inputs
+  if (!render.v0) render.v0 = S.version;
+  else if (S.version !== render.v0) { location.reload(); return; }  // updated: load the new page
   $("#main").innerHTML = (S.config_error ? `<div class="card err" style="margin-bottom:14px">${T("config_error")}${esc(S.config_error)}</div>` : "")
-    + ({overview, queue, history}[tab] || overview)();
+    + updateBanner() + ({overview, queue, history}[tab] || overview)();
 }
 
 // ---------------- pieces ----------------
@@ -309,6 +317,39 @@ function historyRows(list) {
   }).join("");
 }
 const histHead = () => `<tr><th>${T("when")}</th><th>${T("result")}</th><th>${T("kind")}</th><th>${T("title")}</th><th>${T("detail")}</th><th>${T("took")}</th></tr>`;
+
+// ---------------- update banner ----------------
+function updateBanner() {
+  const u = S.update; if (!u) return "";
+  const p = u.progress, recent = p && (Date.now() / 1000 - p.time) < 86400;
+  if (p && p.state === "running" && Date.now() / 1000 - p.time < 900)
+    return `<div class="card" style="margin-bottom:14px;border-color:var(--acc)"><span class="badge acc">${T("upd_running")}</span> ${esc(p.tag)} — ${esc(p.message)}…
+      <div class="bar ind"><i></i></div></div>`;
+  if (p && p.state === "failed" && recent)
+    return `<div class="card err" style="margin-bottom:14px">${T("upd_failed")} ${esc(p.message)}</div>`;
+  if (p && p.state === "done" && recent && !u.available && Date.now() / 1000 - p.time < 600)
+    return `<div class="card ok" style="margin-bottom:14px">✓ ${T("upd_done", {v: esc(p.tag)})}</div>`;
+  if (!u.available) return "";
+  const l = u.latest;
+  return `<div class="card" style="margin-bottom:14px;border-color:var(--acc)">
+    <div class="row" style="justify-content:space-between"><div><span class="badge acc">${T("upd_new")}</span>
+      <b>${esc(l.name)}</b> <span class="dim">${T("upd_current", {v: esc(u.current)})}</span></div>
+      ${u.can_update ? `<button class="b pri" data-update="${esc(l.tag)}">${T("upd_btn", {v: esc(l.tag)})}</button>` : ""}</div>
+    ${u.can_update ? "" : `<div class="hint" style="margin-top:6px">${T("upd_manual")} ${esc(u.blocker)}</div>`}
+    <details style="margin-top:6px"><summary>${T("upd_notes")}</summary><pre style="white-space:pre-wrap;font:13px/1.5 inherit;color:var(--text)">${esc(l.notes || "—")}</pre>
+      ${l.url ? `<a href="${esc(l.url)}" target="_blank" rel="noopener" style="color:var(--acc)">GitHub</a>` : ""}</details></div>`;
+}
+document.addEventListener("click", async e => {
+  const b = e.target.closest("button[data-update]"); if (!b) return;
+  if (!confirm(T("upd_confirm", {v: b.dataset.update}))) return;
+  b.disabled = true;
+  try {
+    const r = await fetch("/api/update/apply", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({tag: b.dataset.update})});
+    const j = await r.json(); if (!j.ok) throw new Error(j.error);
+    S.update.progress = {state: "running", tag: b.dataset.update, message: "starting", time: Date.now() / 1000}; render();
+  } catch (err) { toast(err.message, true); b.disabled = false; }
+  clearTimeout(timer); timer = setTimeout(poll, 1500);
+});
 
 // ---------------- views ----------------
 function overview() {
@@ -433,6 +474,7 @@ const GROUPS = [
   ["g_fallback", p => p.startsWith("translate.quota_fallback")],
   ["g_nightly", p => p.startsWith("auto.")],
   ["g_asr", p => p.startsWith("asr.")],
+  ["g_update", p => p.startsWith("update.")],
 ];
 function renderSettings() {
   if (!SET) return;

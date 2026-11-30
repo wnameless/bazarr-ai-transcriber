@@ -79,7 +79,6 @@ wheels = [
 
 [[package]]
 name = "bazarr-ai-transcriber"
-version = "0.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "fastapi" },
@@ -114,7 +113,7 @@ requires-dist = [
     { name = "ruamel-yaml", specifier = ">=0.18" },
     { name = "uvicorn", specifier = ">=0.29" },
 ]
-provides-extras = ["faster-whisper", "cuda"]
+provides-extras = ["cuda", "faster-whisper"]
 
 [[package]]
 name = "click"
