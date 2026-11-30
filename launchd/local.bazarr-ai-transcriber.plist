@@ -11,14 +11,15 @@
   </array>
   <key>EnvironmentVariables</key>
   <dict>
-    <!-- agy / claude / codex / ffmpeg live here -->
+    <!-- agy / claude / codex / whisper-cli are looked up here -->
     <key>PATH</key><string>__PATH__</string>
     <key>HOME</key><string>__HOME__</string>
-    <!-- lets the web UI restart the service (launchd's KeepAlive starts it again) -->
-    <key>BAT_SUPERVISED</key><string>1</string>
+    <!-- 1 = the web UI may restart the service (KeepAlive starts it again) -->
+    <key>BAT_SUPERVISED</key><string>__SUPERVISED__</string>
   </dict>
-  <key>RunAtLoad</key><true/>
-  <key>KeepAlive</key><true/>
+  <!-- start at login + restart on exit; both false when installed with --autostart no -->
+  <key>RunAtLoad</key><__AUTOSTART__/>
+  <key>KeepAlive</key><__AUTOSTART__/>
   <key>ProcessType</key><string>Interactive</string>
   <key>StandardOutPath</key><string>__LOG__</string>
   <key>StandardErrorPath</key><string>__LOG__</string>

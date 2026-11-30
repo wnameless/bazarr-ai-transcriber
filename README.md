@@ -36,14 +36,27 @@ NVIDIA/AMD/Intel paths are written to spec but not yet tested on real hardware �
 ## Install
 
 ```sh
-git clone https://github.com/<you>/bazarr-ai-transcriber.git
+git clone https://github.com/<owner>/bazarr-ai-transcriber.git
 cd bazarr-ai-transcriber
-./install.sh              # macOS today; Linux (systemd) coming
-./install.sh uninstall
+./install.sh          # asks for the port, autostart and the Whisper engine
+./install.sh --yes    # same, with the defaults / the previous answers
+./uninstall.sh        # remove the service (keeps config, keys, history, models; --purge deletes them)
 ```
 
-Needs [uv](https://docs.astral.sh/uv/) and whisper.cpp (`whisper-cli`). The service starts at login (launchd)
-and restarts on crash.
+`install.sh` works on macOS and Linux, installs [uv](https://docs.astral.sh/uv/) if needed, and
+runs the service in the background: a launchd agent on macOS (starts at login), a systemd user
+service on Linux (with linger, so it starts at boot without anyone logging in). Re-running it is
+how you update or change answers; the config file is never overwritten.
+
+Whisper engine choices (the installer detects the GPU and suggests one):
+
+| `--whisper` | for | notes |
+|---|---|---|
+| `whisper.cpp` | macOS (Metal), or any machine that already has `whisper-cli` | macOS: offers `brew install whisper-cpp` |
+| `faster-whisper-cuda` | Linux + NVIDIA | pip only, needs just the NVIDIA driver |
+| `build-cuda` / `build-vulkan` / `build-hip` | Linux + NVIDIA / AMD or Intel / AMD ROCm | compiles whisper.cpp into `~/.local/bin` ([`scripts/build-whisper-cpp.sh`](scripts/build-whisper-cpp.sh)) |
+| `faster-whisper` | CPU only | ~3× realtime on 9 CPU cores; whisper.cpp on the CPU was ~1.4× |
+| `skip` | translation only | |
 
 Then open <http://127.0.0.1:9000/>: on a fresh install the **Setup** wizard opens by itself.
 

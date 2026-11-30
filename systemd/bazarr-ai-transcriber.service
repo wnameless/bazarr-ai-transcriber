@@ -1,0 +1,16 @@
+# Installed by install.sh into ~/.config/systemd/user/ (placeholders filled in there).
+[Unit]
+Description=bazarr-ai-transcriber (AI subtitles backend for Bazarr)
+After=network-online.target
+
+[Service]
+ExecStart=__BIN__ --config __CONFIG__
+# agy / claude / codex / whisper-cli are looked up here
+Environment="PATH=__PATH__"
+# lets the web UI restart the service (systemd starts it again)
+Environment=BAT_SUPERVISED=1
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=default.target

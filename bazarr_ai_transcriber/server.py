@@ -283,7 +283,7 @@ def create_app(config_path):
     @app.post("/api/restart")
     def restart():
         """Exit and let launchd / systemd start us again (they set BAT_SUPERVISED=1)."""
-        if not os.environ.get("BAT_SUPERVISED"):
+        if os.environ.get("BAT_SUPERVISED") != "1":
             return JSONResponse({"ok": False, "error": "not running under launchd/systemd: restart it yourself"}, 409)
         if jobs.snapshot()["active"]:
             return JSONResponse({"ok": False, "error": "a job is running; try again when it's done"}, 409)
