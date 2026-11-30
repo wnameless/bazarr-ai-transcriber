@@ -1,0 +1,428 @@
+"""Nightly gap filler: asks *Bazarr* to fill subtitles nobody published.
+
+For every item Bazarr lists as missing the target language (default zt) for more than
+`wait_days` (so human subtitles get a chance first):
+  1. it has a subtitle in another language  -> Bazarr translate (our Lingarr API does the work)
+  2. it has no subtitle at all              -> Bazarr downloads the Whisper result for the
+                                               audio language (our /asr), then step 1
+Bazarr still writes every file and history entry; this module only presses its buttons.
+"""
+import json
+import logging
+import os
+import threading
+import time
+import urllib.parse
+import urllib.request
+from datetime import datetime, timedelta
+
+import yaml
+
+log = logging.getLogger(__name__)
+
+WAIT_POLL = 20  # seconds between Bazarr polls while waiting for a download/translation
+
+
+class OutOfQuota(RuntimeError):
+    """Every translation engine is out of quota: stop this run, the rest waits for the next one."""
+
+
+class Bazarr:
+    def __init__(self, url, api_key):
+        self.url, self.key = url.rstrip("/"), api_key
+
+    def _req(self, method, path, params=None, form=None, timeout=120):
+        url = f"{self.url}/api/{path}"
+        if params:
+            url += "?" + urllib.parse.urlencode(params, doseq=True)
+        data = urllib.parse.urlencode(form, doseq=True).encode() if form is not None else None
+        req = urllib.request.Request(url, data=data, method=method, headers={"X-API-KEY": self.key})
+        if data is not None:
+            req.add_header("Content-Type", "application/x-www-form-urlencoded")
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            body = r.read()
+        return json.loads(body) if body else None
+
+    def wanted(self):
+        eps = self._req("GET", "episodes/wanted", {"start": 0, "length": -1})["data"]
+        movies = self._req("GET", "movies/wanted", {"start": 0, "length": -1})["data"]
+        items = [{"key": f"ep:{e['sonarrEpisodeId']}", "type": "episode", "id": e["sonarrEpisodeId"],
+                  "series": e["sonarrSeriesId"], "title": f"{e['seriesTitle']} {e['episode_number']}",
+                  "missing": [m["code2"] for m in e["missing_subtitles"]]} for e in eps]
+        items += [{"key": f"movie:{m['radarrId']}", "type": "movie", "id": m["radarrId"], "title": m["title"],
+                   "missing": [s["code2"] for s in m["missing_subtitles"]]} for m in movies]
+        return items
+
+    def item(self, it):
+        if it["type"] == "episode":
+            return self._req("GET", "episodes", {"episodeid[]": it["id"]})["data"][0]
+        return self._req("GET", "movies", {"radarrid[]": it["id"]})["data"][0]
+
+    def translate(self, it, sub, target):
+        form = {"action": "translate", "language": target, "type": it["type"], "id": it["id"],
+                "forced": "False", "hi": "True" if sub.get("hi") else "False"}
+        if sub.get("path"):
+            form["path"] = sub["path"]
+        else:
+            form["subtitles_id"] = sub["id"]
+        self._req("PATCH", "subtitles", form=form)
+
+    def manual_search(self, it):
+        if it["type"] == "episode":
+            return self._req("GET", "providers/episodes", {"episodeid": it["id"]}, timeout=600)["data"]
+        return self._req("GET", "providers/movies", {"radarrid": it["id"]}, timeout=600)["data"]
+
+    def manual_download(self, it, result):
+        form = {"hi": "False", "forced": "False", "original_format": "False",
+                "provider": result["provider"], "subtitle": result["subtitle"]}
+        if it["type"] == "episode":
+            form.update(seriesid=it["series"], episodeid=it["id"])
+            self._req("POST", "providers/episodes", form=form)
+        else:
+            form.update(radarrid=it["id"])
+            self._req("POST", "providers/movies", form=form)
+
+
+def read_api_key(c):
+    """Bazarr API key: api_key_file, then $api_key_env, then Bazarr's own config.yaml (same host)."""
+    if c.get("api_key_file") and os.path.exists(os.path.expanduser(c["api_key_file"])):
+        with open(os.path.expanduser(c["api_key_file"])) as f:
+            return f.read().strip()
+    if c.get("api_key_env") and os.environ.get(c["api_key_env"]):
+        return os.environ[c["api_key_env"]]
+    if c.get("config_file"):
+        with open(os.path.expanduser(c["config_file"])) as f:
+            return yaml.safe_load(f)["auth"]["apikey"]
+    raise RuntimeError("no Bazarr API key: set auto.bazarr.api_key_file (or api_key_env / config_file)")
+
+
+class Auto:
+    def __init__(self, cfg, state_path):
+        self.cfg = cfg
+        self.path = state_path
+        self.lock = threading.Lock()
+        self.running = threading.Lock()
+        self.state = {"first_seen": {}, "skipped": {}, "forced": [], "paused": False, "last_run": None,
+                      "last_result": [], "processed_today": {}, "current": None}
+        try:
+            with open(state_path, encoding="utf-8") as f:
+                self.state.update(json.load(f))
+        except Exception:
+            pass
+        self.state["current"] = None
+        self._preview = (0, None)
+        self._refreshing = threading.Lock()
+        self.plan_error = None
+        self.jobs = None  # set by the server so we can tell when Bazarr actually calls us
+        threading.Thread(target=self._loop, daemon=True, name="auto-scheduler").start()
+
+    # ---------------- state ----------------
+    def c(self):
+        return self.cfg.get()["auto"]
+
+    def save(self):
+        with self.lock:
+            tmp = self.path + ".tmp"
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump(self.state, f, ensure_ascii=False, indent=1)
+            os.replace(tmp, self.path)
+
+    def bazarr(self):
+        b = self.c()["bazarr"]
+        return Bazarr(b["url"], read_api_key(b))
+
+    def set_paused(self, paused):
+        self.state["paused"] = paused
+        self.save()
+
+    def skip(self, key, title=""):
+        self.state["skipped"][key] = title or key
+        if key in self.state["forced"]:
+            self.state["forced"].remove(key)
+        self._mark(key, state="skipped", status="skipped")
+        self.save()
+
+    def unskip(self, key):
+        self.state["skipped"].pop(key, None)
+        wd = self.c()["wait_days"]
+        at, plan = self._preview
+        for p in plan or []:
+            if p["key"] == key:
+                st = "eligible" if p["age_days"] >= wd else "waiting"
+                self._mark(key, state=st, status=st if st == "eligible" else f"waiting {p['wait_left_days']:.1f}d")
+        self.save()
+
+    def force(self, key):
+        if key not in self.state["forced"]:
+            self.state["forced"].append(key)
+        self.state["skipped"].pop(key, None)
+        self._mark(key, state="forced", status="eligible (forced)")
+        self.save()
+        self.run_now(manual=False)
+
+    def _mark(self, key, **kw):
+        """Update the cached preview right away so the page reflects a button press at once."""
+        at, plan = self._preview
+        if plan:
+            self._preview = (at, [{**p, **kw} if p["key"] == key else p for p in plan])
+
+    # ---------------- schedule ----------------
+    def next_run(self):
+        hh, mm = (int(x) for x in str(self.c()["time"]).split(":"))
+        now = datetime.now()
+        t = now.replace(hour=hh, minute=mm, second=0, microsecond=0)
+        last = self.state.get("last_run")
+        if t <= now and last and last >= t.timestamp():
+            t += timedelta(days=1)
+        elif t <= now and not last:
+            t += timedelta(days=1)  # first start after the time: wait for tomorrow
+        return t
+
+    def _loop(self):
+        while True:
+            time.sleep(30)
+            try:
+                c = self.c()
+                if not c.get("enabled") or self.state.get("paused"):
+                    continue
+                if datetime.now() >= self.next_run():
+                    self.run()
+            except Exception:
+                log.exception("auto scheduler loop error")
+
+    def run_now(self, manual=True):
+        """manual: the "Run now" button, which also runs while paused. Process-now only does forced items then."""
+        threading.Thread(target=self.run, args=(manual,), daemon=True, name="auto-run").start()
+
+    def preview(self):
+        """Cached plan for the status page; never blocks on Bazarr (refreshes in the background)."""
+        at, plan = self._preview
+        if plan is not None and time.time() - at < 120:
+            return plan
+        if not self._refreshing.locked():
+            def refresh():
+                with self._refreshing:
+                    try:
+                        self.plan()
+                        self.plan_error = None
+                    except Exception as e:
+                        self.plan_error = str(e)[:300]
+            t = threading.Thread(target=refresh, daemon=True, name="auto-preview")
+            t.start()
+            if plan is None:
+                t.join(10)  # first load: wait a little so the page isn't empty
+        if self.plan_error and self._preview[1] is None:
+            raise RuntimeError(self.plan_error)
+        return self._preview[1] or []
+
+    # ---------------- planning ----------------
+    def plan(self, use_cache=False):
+        """-> list of candidates with status (eligible / waiting / skipped / not-applicable)."""
+        if use_cache and time.time() - self._preview[0] < 120 and self._preview[1] is not None:
+            return self._preview[1]
+        c = self.c()
+        target = c["target_language"]
+        now = time.time()
+        items = self.bazarr().wanted()
+        seen = self.state["first_seen"]
+        keys = set()
+        out = []
+        for it in items:
+            if target not in it["missing"]:
+                continue
+            keys.add(it["key"])
+            seen.setdefault(it["key"], now)
+            age = (now - seen[it["key"]]) / 86400
+            left = max(0.0, c["wait_days"] - age)
+            if it["key"] in self.state["skipped"]:
+                state, status = "skipped", "skipped"
+            elif it["key"] in self.state["forced"]:
+                state, status = "forced", "eligible (forced)"
+            elif age >= c["wait_days"]:
+                state, status = "eligible", "eligible"
+            else:
+                state, status = "waiting", f"waiting {left:.1f}d"
+            out.append({**it, "age_days": round(age, 1), "wait_left_days": round(left, 1),
+                        "state": state, "status": status})
+        for k in list(seen):  # forget items that are no longer missing
+            if k not in keys:
+                seen.pop(k)
+        self.save()
+        order = {"forced": 0, "eligible": 1, "waiting": 2, "skipped": 3}
+        out.sort(key=lambda x: (order[x["state"]], -x["age_days"]))
+        self._preview = (time.time(), out)
+        return out
+
+    def _sources(self, detail, target):
+        """Usable subtitles to translate from: external files first (embedded tracks may be
+        image-based PGS/VobSub, which Bazarr can't extract), then by source_priority."""
+        prio = self.c()["source_priority"]
+        skip = {target, *(self.c().get("skip_source_languages") or [])}
+        subs = [s for s in detail.get("subtitles", []) if s.get("code2") and s["code2"] not in skip]
+        subs.sort(key=lambda s: (not s.get("path"), prio.index(s["code2"]) if s["code2"] in prio else len(prio)))
+        return subs
+
+    # ---------------- execution ----------------
+    def _set(self, **kw):
+        self.state["current"] = kw or None
+
+    def run(self, manual=False):
+        if not self.running.acquire(blocking=False):
+            return
+        # Pause stops scheduled runs; "Run now" while paused still runs, but pressing Pause during a run stops it
+        ignore_pause = manual and self.state.get("paused")
+        results = []
+        try:
+            c = self.c()
+            target = c["target_language"]
+            bz = self.bazarr()
+            today = datetime.now().strftime("%Y-%m-%d")
+            done_today = self.state["processed_today"].get(today, 0)
+            budget = int(c["max_per_run"])
+            attempted = set()
+            full = []
+            stop = False
+            while not stop:
+                # re-plan each item: "Process now" pressed during a run jumps the queue
+                full = self.plan()
+                plan = [p for p in full if p["state"] in ("forced", "eligible") and p["key"] not in attempted]
+                # "Process now" is explicit: it ignores Pause and the per-run limit
+                plan = [p for p in plan if p["state"] == "forced" or (budget > 0 and (ignore_pause or not self.state.get("paused")))]
+                if not plan:
+                    break
+                it = plan[0]
+                attempted.add(it["key"])
+                try:
+                    res = self.process(bz, it, target)
+                except OutOfQuota as e:
+                    results.append({"title": it["title"], "outcome": "stopped",
+                                    "detail": f"out of quota on every engine, rest waits for the next run: {e}"[:300]})
+                    stop = True
+                    res = None
+                if res:
+                    results.append(res)
+                    self.state["last_result"] = results
+                    if res["outcome"] != "skipped":
+                        done_today += 1
+                        if it["state"] != "forced":
+                            budget -= 1
+                if it["key"] in self.state["forced"]:
+                    self.state["forced"].remove(it["key"])
+                self.state["processed_today"] = {today: done_today}
+                self._preview = (0, None)
+                self.save()
+            listed = {p["key"] for p in full}
+            for k in [k for k in self.state["forced"] if k not in listed]:
+                self.state["forced"].remove(k)  # no longer missing
+        except Exception as e:
+            log.exception("auto run failed")
+            results.append({"title": "(run)", "outcome": "error", "detail": str(e)[:300]})
+        finally:
+            self.state["last_run"] = time.time()
+            self.state["last_result"] = results
+            self._set()
+            self._preview = (0, None)
+            self.save()
+            self.running.release()
+
+    def _wait_for(self, bz, it, cond, timeout, what):
+        end = time.time() + timeout
+        while time.time() < end:
+            time.sleep(WAIT_POLL)
+            detail = bz.item(it)
+            if cond(detail):
+                return detail
+        raise TimeoutError(f"timed out waiting for {what}")
+
+    def _translation_started(self, since):
+        if not self.jobs:
+            return True
+        snap = self.jobs.snapshot()
+        return any(j["kind"] == "translate" and j["started"] >= since for j in snap["active"] + snap["history"])
+
+    def _translate(self, bz, it, title, src, target):
+        """Ask Bazarr to translate; returns True when the target subtitle shows up."""
+        label = f"{src['code2']}{'' if src.get('path') else ' (embedded)'}"
+        self._set(key=it["key"], title=title, step=f"translating {label} → {target}")
+        since = time.time() - 1
+        bz.translate(it, src, target)
+        # Bazarr runs it as a background job; if our API isn't called soon, Bazarr gave up
+        # (typically an image-based embedded track) and the next source should be tried.
+        deadline = time.time() + self.c().get("translate_start_timeout", 90)
+        while not self._translation_started(since):
+            if time.time() > deadline:
+                return False
+            time.sleep(5)
+        done = lambda d: (target not in [m["code2"] for m in d.get("missing_subtitles", [])]
+                          or any(s.get("code2") == target for s in d.get("subtitles", [])))
+        end = time.time() + self.c()["translate_timeout"]
+        while time.time() < end:
+            time.sleep(WAIT_POLL)
+            failed = self._translation_failed(since)
+            if failed:
+                if "quota" in failed.lower():
+                    raise OutOfQuota(failed)
+                raise RuntimeError(f"translation failed: {failed}")
+            if done(bz.item(it)):
+                return True
+        raise TimeoutError(f"timed out waiting for {target} translation")
+
+    def _translation_failed(self, since):
+        """Error text of a translation job of ours that failed after `since` (Bazarr would just log it)."""
+        if not self.jobs:
+            return None
+        for j in self.jobs.snapshot()["history"]:
+            if j["kind"] == "translate" and j["started"] >= since and j["status"] == "failed":
+                return j.get("error") or "failed"
+        return None
+
+    def process(self, bz, it, target):
+        t0 = time.time()
+        title = it["title"]
+        steps = []
+        try:
+            detail = bz.item(it)
+            if target not in [m["code2"] for m in detail.get("missing_subtitles", [])]:
+                return {"title": title, "outcome": "skipped", "detail": "no longer missing"}
+            tried = set()
+            for src in self._sources(detail, target):
+                tried.add(src.get("path") or src.get("id"))
+                if self._translate(bz, it, title, src, target):
+                    steps.append(f"translated {src['code2']}→{target}")
+                    return {"title": title, "outcome": "done", "detail": ", ".join(steps),
+                            "seconds": round(time.time() - t0)}
+                steps.append(f"{src['code2']}{'' if src.get('path') else ' embedded'} not usable")
+
+            if not self.c()["transcribe"]:
+                return {"title": title, "outcome": "skipped",
+                        "detail": ", ".join(steps) or "no source subtitle, transcribe off"}
+            self._set(key=it["key"], title=title, step="searching Whisper")
+            audio = [a.get("code2") for a in detail.get("audio_language", []) if a.get("code2")]
+            results = [r for r in bz.manual_search(it) if r.get("provider") == "whisperai"]
+            pick = next((r for r in results if r.get("language") in audio), None) or \
+                next((r for r in results if r.get("language") not in (target, "en")), None)
+            if not pick:
+                steps.append(f"Whisper offered nothing (audio {audio or 'unknown'})")
+                return {"title": title, "outcome": "failed", "detail": ", ".join(steps)}
+            lang = pick.get("language")
+            self._set(key=it["key"], title=title, step=f"transcribing {lang} audio")
+            bz.manual_download(it, pick)
+            detail = self._wait_for(bz, it, lambda d: any(s.get("code2") == lang and s.get("path") and
+                                                          s.get("path") not in tried for s in d.get("subtitles", [])),
+                                    self.c()["transcribe_timeout"], f"Whisper {lang} subtitle")
+            steps.append(f"transcribed {lang}")
+            src = next(s for s in detail["subtitles"]
+                       if s.get("code2") == lang and s.get("path") and s["path"] not in tried)
+            if not self._translate(bz, it, title, src, target):
+                steps.append("translation did not start")
+                return {"title": title, "outcome": "failed", "detail": ", ".join(steps)}
+            steps.append(f"translated {lang}→{target}")
+            return {"title": title, "outcome": "done", "detail": ", ".join(steps), "seconds": round(time.time() - t0)}
+        except OutOfQuota:
+            raise
+        except Exception as e:
+            log.exception("auto: %s failed", title)
+            steps.append(str(e)[:300])
+            return {"title": title, "outcome": "failed", "detail": ", ".join(steps), "seconds": round(time.time() - t0)}
+        finally:
+            self._set()

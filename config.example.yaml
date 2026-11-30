@@ -1,0 +1,111 @@
+# bazarr-ai-transcriber config: ~/.config/bazarr-ai-transcriber/config.yaml (or $BAT_CONFIG).
+# Saved changes are picked up automatically (no restart), except server.*.
+# Most of it can also be edited on the web UI's Settings tab (comments here are kept).
+# Any setting can be overridden by an environment variable, e.g. BAT_PORT=9100 or
+# BAT__translate__engine=openai -- see bazarr_ai_transcriber/config.py.
+
+server:
+  # 127.0.0.1 is enough when Bazarr runs on the same machine (natively, or in Docker Desktop /
+  # OrbStack, which reach it as http://host.docker.internal:9000). On Linux, Docker containers
+  # can't reach the host's 127.0.0.1: listen on the docker bridge (e.g. 172.17.0.1) or 0.0.0.0.
+  host: 127.0.0.1
+  port: 9000
+  # When listening beyond localhost, set a token. Bazarr sends it from
+  # Settings > Subtitles > Translating > Lingarr "API key"; the web UI asks for it once.
+  # Bazarr's Whisper provider can't send one, so /asr is protected only by `allow`.
+  token: ""
+  allow: [127.0.0.0/8, "::1/128", 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10, "fc00::/7", "fe80::/10"]
+
+# data_dir: history.json / auto.json. Default: ~/Library/Application Support/bazarr-ai-transcriber
+# on macOS, ~/.local/share/bazarr-ai-transcriber on Linux.
+# data_dir: /data
+
+asr:
+  engine: auto          # auto | mlx (Apple Silicon GPU) | faster-whisper (Linux: NVIDIA GPU or CPU)
+  model: auto           # auto = whisper-large-v3-turbo (~10x realtime on an M4, good ja/ko)
+  device: auto          # faster-whisper only: auto | cuda | cpu
+  hallucination_silence_threshold: 2.0          # skip silent stretches > 2s that whisper fills with junk
+  segment:                                      # how whisper output is cut into cues
+    max_chars: 24       # longer segments are split between words (punctuation / longest pause)
+    max_duration: 6.0   # seconds
+    line_chars: 16      # wrap to two lines above this
+    latin_max_chars: 84 # alphabetic scripts (English...) count letters+spaces: 2 lines of 42
+    latin_line_chars: 42
+
+translate:
+  engine: agy           # agy | claude | codex | openai
+  batch_size: 80        # cues per LLM call. Bigger is faster (250: ~40% faster) but the model starts
+                        # re-flowing sentences across cues, so lines show up early/late -- and the
+                        # id checks can't catch it. Measured on a 590-line episode; keep 60-100.
+  context_lines: 6      # previous cues sent as context (not translated)
+  retries: 3            # per batch, then the batch is split in half
+  glossary: true        # build a name/term glossary once per file
+  full_context: false   # also send the whole source subtitle with every batch: slightly better names /
+                        # terms of address, same speed -- but input grows with length x batches:
+                        # ~5x for a 55-min episode, ~10x for a 2h movie, up to ~20x for long English
+                        # films. Off by default to save subscription quota / API cost.
+  full_context_max_chars: 60000
+  max_concurrent_jobs: 1
+  timeout: 300          # seconds per LLM call
+
+  # When the primary engine runs out of quota (or is rate-limited), try these in order.
+  # A step that hits its quota is skipped for cooldown_minutes. Each entry starts from the
+  # matching engines.<name> settings and overrides what it lists.
+  quota_fallback:
+    enabled: false
+    cooldown_minutes: 60
+    chain:
+      - engine: agy                     # same subscription, lighter model (often separate quota)
+        model: "gemini-[0-9]*-flash"
+        effort: low
+      - engine: openai                  # Gemini API free tier (Google AI Studio key)
+        base_url: https://generativelanguage.googleapis.com/v1beta/openai
+        api_key_file: ~/.config/bazarr-ai-transcriber/gemini-api-key   # one line, chmod 600
+        model: "gemini-*-flash-lite"
+        effort: null
+
+  # model: exact id, or a glob resolved against the engine's live model list (newest version wins).
+  # effort: low | medium | high (dropped automatically if the model doesn't take it).
+  # fallback: tried in order when the model is missing/rejected.
+  engines:
+    agy:                # Antigravity CLI subscription (`agy models` lists ids)
+      bin: agy          # executable name on PATH, or a full path (same for claude / codex)
+      model: "gemini-[0-9]*-hydrogen"
+      effort: medium    # measured (590-line ep): hydrogen/medium 199s, best nuance; hydrogen/low 106s, close;
+                        # neon/low 228s; neon/high ~24 min
+      fallback: ["gemini-[0-9]*-flash"]   # used when the model is missing/rejected (not for quota)
+    claude:             # Claude Code CLI subscription; aliases sonnet/opus/haiku track the latest
+      model: sonnet
+      effort: low
+    codex:              # OpenAI Codex CLI subscription (`codex debug models` lists ids)
+      model: "gpt-[0-9]*-luna"
+      effort: low
+    openai:             # any OpenAI-compatible API: OpenAI, DeepSeek, Gemini, OpenRouter, Ollama, LiteLLM
+      base_url: https://api.deepseek.com/v1
+      api_key_env: DEEPSEEK_API_KEY   # read from the environment, never stored here
+      model: deepseek-chat
+      effort: null
+
+# Nightly gap filler: for items Bazarr lists as missing target_language for more than
+# wait_days (giving human subtitles a chance first), ask Bazarr to translate an existing
+# subtitle, or to download a Whisper transcription first when there is no subtitle at all.
+# Pause / run now / skip / process-now are buttons on the status page.
+auto:
+  enabled: true
+  time: "03:00"              # local time, once a day
+  wait_days: 7
+  max_per_run: 5             # items per run (each can mean minutes of GPU + LLM time)
+  target_language: zt        # Bazarr code: zt = Traditional Chinese, zh = Simplified, en, ja ...
+  source_priority: [en, ko, ja]   # which existing subtitle to translate from
+  skip_source_languages: []       # never translate from these, e.g. [zh] when another tool converts zh -> zt
+  transcribe: true           # no subtitle at all -> Whisper (original audio language) first
+  transcribe_timeout: 7200   # seconds to wait for Bazarr's Whisper download
+  translate_timeout: 3600
+  bazarr:
+    url: http://127.0.0.1:6767
+    # Bazarr API key (Bazarr > Settings > General), first one found wins:
+    api_key_file: null            # a file holding just the key (chmod 600)
+    api_key_env: BAZARR_API_KEY   # an environment variable
+    config_file: null             # Bazarr's own config.yaml (reads auth.apikey) when on the same host
+
+history_size: 200

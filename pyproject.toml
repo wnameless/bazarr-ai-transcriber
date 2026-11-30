@@ -1,0 +1,32 @@
+[project]
+name = "bazarr-ai-transcriber"
+version = "0.1.0"
+description = "Local AI transcription & translation backend for Bazarr (unofficial, not affiliated with Bazarr)"
+readme = "README.md"
+license = "MIT"
+authors = [{ name = "Wei-Ming Wu" }]
+requires-python = ">=3.11,<3.14"
+dependencies = [
+    "fastapi>=0.110",
+    "uvicorn>=0.29",
+    "python-multipart>=0.0.9",
+    "pyyaml>=6",
+    "ruamel.yaml>=0.18",   # round-trip edits from the web UI keep comments
+    "numpy>=1.26",
+]
+
+[project.optional-dependencies]
+# Apple Silicon (Metal). Install with: uv tool install --python 3.12 -e '.[mlx]'
+mlx = ["mlx-whisper>=0.4"]
+# Linux / CUDA or CPU (engine not implemented yet; reserved)
+faster-whisper = ["faster-whisper>=1.0"]
+
+[project.scripts]
+bazarr-ai-transcriber = "bazarr_ai_transcriber.__main__:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["bazarr_ai_transcriber"]

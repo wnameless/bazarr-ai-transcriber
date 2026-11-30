@@ -1,0 +1,88 @@
+# bazarr-ai-transcriber
+
+Local AI transcription & translation backend for [Bazarr](https://www.bazarr.media/).
+*Unofficial — not affiliated with or endorsed by the Bazarr project.*
+
+It does **not** manage subtitles itself. Bazarr stays the only subtitle manager (when to
+search, file names, history, upgrades); this service answers two APIs Bazarr already speaks,
+plus an optional nightly job that presses Bazarr's own buttons for you:
+
+| Bazarr setting | API served here | What it does |
+|---|---|---|
+| Providers → **Whisper** | whisper-asr-webservice: `POST /asr`, `POST /detect-language` | Speech → original-language SRT (Whisper large-v3-turbo), re-segmented into readable cues, hallucinations removed |
+| Subtitles → Translating → **Lingarr** | Lingarr: `POST /api/translate/content` | Translates a subtitle with an LLM: a CLI subscription you already have (Antigravity `agy`, Claude Code, Codex) or any OpenAI-compatible API |
+| — | nightly gap filler | For items still missing your language after N days: ask Bazarr to translate an existing subtitle, or to fetch a Whisper transcription first |
+
+Bazarr "downloads" the Whisper subtitle like any provider result with a fixed low score, so
+human subtitles always win and replace it when they show up.
+
+## Platforms
+
+| | Whisper | Notes |
+|---|---|---|
+| macOS, Apple Silicon | `mlx-whisper` on the GPU (~10× realtime on an M4) | native process (containers can't use Metal) |
+| Linux | `faster-whisper` on an NVIDIA GPU, or CPU | *in progress* |
+| Docker | — | not shipped; the service is written to be containerizable (env-var config, one data dir, logs on stdout, `/healthz`). An example will live in `examples/docker/` |
+
+## Install
+
+```sh
+git clone https://github.com/<you>/bazarr-ai-transcriber.git
+cd bazarr-ai-transcriber
+./install.sh              # macOS today; Linux (systemd) coming
+./install.sh uninstall
+```
+
+Needs [uv](https://docs.astral.sh/uv/) and `ffmpeg`. The service starts at login (launchd)
+and restarts on crash. Then in Bazarr:
+
+- Settings → Providers → **Whisper**: endpoint `http://host.docker.internal:9000` if Bazarr runs
+  in Docker Desktop / OrbStack on the same Mac, `http://127.0.0.1:9000` if it runs natively.
+- Settings → Subtitles → Translating → **Lingarr**: same URL.
+
+## Web UI and config
+
+<http://127.0.0.1:9000/> — running jobs with progress, engine and fallback status, the
+nightly queue (Run now / Pause / Process now / Skip), history, and a **Settings** tab.
+
+The config file (`~/.config/bazarr-ai-transcriber/config.yaml`, see
+[`config.example.yaml`](config.example.yaml)) is the source of truth. The Settings tab
+edits that same file in place, keeping its comments, so editing by hand keeps working; a
+save based on an outdated copy of the file is refused instead of overwriting it. Saved
+changes apply without a restart (except `server.*`).
+
+Every setting can also be set by environment variable — `BAT_HOST`, `BAT_PORT`, `BAT_TOKEN`,
+`BAT_DATA_DIR`, `BAT_CONFIG`, or `BAT__<section>__<key>=<yaml>` for anything else
+(`BAT__translate__engine=openai`). Those win over the file and show as locked in the UI.
+
+## Security
+
+- Listens on `127.0.0.1` by default. The service runs AI tools under your account, so don't
+  expose it to the internet.
+- If you bind it to a LAN / Docker-bridge address, set `server.token`: the web UI asks for it
+  once, and Bazarr sends it from the Lingarr "API key" field.
+- Bazarr's Whisper provider can't send a token, so `/asr` is protected only by
+  `server.allow` (private address ranges by default).
+
+## Translation engines
+
+| engine | auth | model setting | notes |
+|---|---|---|---|
+| `agy` | Antigravity CLI login | glob over `agy models`, e.g. `gemini-[0-9]*-hydrogen` + `effort: medium` | deletes the conversations it creates |
+| `claude` | Claude Code login | `sonnet` / `opus` / `haiku` | `--no-session-persistence`, no tools |
+| `codex` | Codex CLI login | glob over `codex debug models` | `--ephemeral`, read-only sandbox |
+| `openai` | API key (file or env var) | any id from `/v1/models` | OpenAI, DeepSeek, Gemini API, OpenRouter, Ollama, LiteLLM |
+
+- Globs resolve to the newest matching version. Pin a digit (`gemini-[0-9]*-neon`, not
+  `gemini-*-neon`) so they can't match unrelated models.
+- `quota_fallback` switches to cheaper engines when one runs out of quota, with a cooldown.
+- Subscription CLIs are only driven through their official headless modes. Whether scripted
+  use fits your plan is between you and the provider — check their terms.
+
+Subtitles are sent in numbered batches (80 cues by default) with a glossary of names built
+once per file. Bigger batches are faster, but models start re-flowing sentences across cues,
+which an id check can't catch.
+
+## License
+
+MIT
