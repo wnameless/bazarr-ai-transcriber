@@ -16,7 +16,8 @@ if [[ ${1:-} == uninstall ]]; then
   echo "removed (config kept at $config)"; exit 0
 fi
 
-uv tool install --force --python 3.12 -e "${here}[mlx]"
+uv tool install --force --python 3.12 -e "${here}"
+command -v whisper-cli >/dev/null || echo "note: whisper-cli not found -- install whisper.cpp for transcription (macOS: brew install whisper-cpp)"
 bin=$(uv tool dir --bin)/bazarr-ai-transcriber
 
 mkdir -p ${config:h} $logdir

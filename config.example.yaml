@@ -21,8 +21,8 @@ server:
 # data_dir: /data
 
 asr:
-  # auto picks the first one installed: mlx (Apple Silicon GPU) > faster-whisper (NVIDIA GPU or CPU)
-  # > whisper.cpp (whatever its whisper-cli was built for: CPU, CUDA, ROCm, Vulkan for AMD/Intel, Metal)
+  # auto: whisper.cpp when whisper-cli is installed (whatever it was built for: Metal on a Mac,
+  # CUDA, ROCm or Vulkan for AMD/Intel GPUs, CPU), else faster-whisper (NVIDIA GPU or CPU, pip-only)
   engine: auto
   model: auto           # auto = whisper-large-v3-turbo in the engine's format. whisper.cpp: a ggml
                         # file path, or a name (large-v3-turbo) downloaded once into <data_dir>/models

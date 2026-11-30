@@ -16,8 +16,6 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-# Apple Silicon (Metal). Install with: uv tool install --python 3.12 -e '.[mlx]'
-mlx = ["mlx-whisper>=0.4"]
 # Linux (or any CPU): faster-whisper / CTranslate2
 faster-whisper = ["faster-whisper>=1.1"]
 # + NVIDIA GPU: CUDA 12 runtime libraries from pip, only the driver is needed on the host

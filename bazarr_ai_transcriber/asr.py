@@ -40,60 +40,6 @@ class Engine:
         raise NotImplementedError
 
 
-class MlxEngine(Engine):
-    """mlx-whisper on Apple Silicon (Metal). Model stays loaded between calls."""
-    name = "mlx"
-
-    def __init__(self):
-        self._lock = threading.Lock()  # one GPU job at a time
-
-    def available(self):
-        try:
-            import mlx_whisper  # noqa: F401
-            return True, ""
-        except Exception as e:
-            return False, f"mlx-whisper not importable ({e}); install with the [mlx] extra on Apple Silicon"
-
-    def transcribe(self, audio, language, task, opts):
-        import mlx_whisper
-        with self._lock:
-            result = mlx_whisper.transcribe(
-                audio,
-                path_or_hf_repo=opts["model"],
-                language=language or None,
-                task=task,
-                condition_on_previous_text=False,   # keeps segments short and avoids runaway loops
-                word_timestamps=True,
-                hallucination_silence_threshold=opts.get("hallucination_silence_threshold") or None,
-                verbose=None,
-            )
-        return result["segments"]
-
-    def detect_language(self, audio):
-        """Whisper only looks at the first 30s, which is often music or silence. Vote over
-        30s windows spread across the file instead."""
-        import mlx_whisper
-        from collections import Counter
-        from mlx_whisper.tokenizer import LANGUAGES
-        win = SAMPLE_RATE * 30
-        n = len(audio)
-        starts = [0] if n <= win * 2 else [int(n * f) for f in (0.15, 0.35, 0.55, 0.75)]
-        votes = Counter()
-        with self._lock:
-            for s in starts:
-                clip = audio[s:s + win]
-                if np.abs(clip).mean() < 1e-3:  # silent window
-                    continue
-                r = mlx_whisper.transcribe(clip, path_or_hf_repo=self._model, language=None,
-                                           condition_on_previous_text=False, verbose=None)
-                if r.get("language") and r.get("text", "").strip():
-                    votes[r["language"]] += 1
-        code = votes.most_common(1)[0][0] if votes else "und"
-        return code, LANGUAGES.get(code, code)
-
-    _model = "mlx-community/whisper-large-v3-turbo"
-
-
 def _preload_cuda_libs():
     """CTranslate2 dlopens libcublas / libcudnn by name. When they come from the pip
     nvidia-* packages they aren't on the loader path, so load them globally first
@@ -402,35 +348,30 @@ def parse_whisper_cpp_json(raw: bytes):
 MIN_SEGMENT = 1.0
 
 
-ENGINES = {"mlx": MlxEngine, "faster-whisper": FasterWhisperEngine, "whisper.cpp": WhisperCppEngine}
-DEFAULT_MODELS = {"mlx": "mlx-community/whisper-large-v3-turbo", "faster-whisper": "large-v3-turbo",
-                  "whisper.cpp": "large-v3-turbo"}
+ENGINES = {"whisper.cpp": WhisperCppEngine, "faster-whisper": FasterWhisperEngine}
+DEFAULT_MODELS = {"whisper.cpp": "large-v3-turbo", "faster-whisper": "large-v3-turbo"}
 _instances = {}
 
 
 def pick_engine(name, opts=None):
-    """'auto' -> mlx on Apple Silicon, else faster-whisper, else whisper.cpp -- the first one installed."""
+    """'auto' -> whisper.cpp when its whisper-cli is installed, else faster-whisper.
+
+    whisper.cpp is the default everywhere: on a full 46-min episode (M4, Metal) it ran at
+    17.6x realtime vs 9.9x for mlx-whisper, with better cue timing and fewer hallucinated
+    lines. faster-whisper stays for NVIDIA users who'd rather `pip install` than compile.
+    """
     if name != "auto":
         return name
-    import platform
-    import shutil
-    import sys
     import os
-    if sys.platform == "darwin" and platform.machine() == "arm64":
-        try:
-            import mlx_whisper  # noqa: F401
-            return "mlx"
-        except Exception:
-            pass
+    import shutil
+    if shutil.which(os.path.expanduser((opts or {}).get("bin") or "whisper-cli")):
+        return "whisper.cpp"
     try:
         import faster_whisper  # noqa: F401
         return "faster-whisper"
     except Exception:
         pass
-    if shutil.which(os.path.expanduser((opts or {}).get("bin") or "whisper-cli")):
-        return "whisper.cpp"
-    return "faster-whisper"  # reports what to install
-
+    return "whisper.cpp"  # reports what to install
 
 def resolve(asr_cfg):
     """-> (engine, opts) with 'auto' engine/model resolved."""

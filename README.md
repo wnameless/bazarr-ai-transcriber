@@ -18,12 +18,20 @@ human subtitles always win and replace it when they show up.
 
 ## Platforms
 
-| | Whisper | Notes |
+Transcription uses [whisper.cpp](https://github.com/ggml-org/whisper.cpp) by default: one engine
+for every GPU, through whichever backend your `whisper-cli` was built with. On an M4 Mac (Metal)
+a 46-minute episode takes ~2.5 minutes (17× realtime). The model (`large-v3-turbo`, 1.6 GB)
+downloads on first use.
+
+| | Whisper | How to get it |
 |---|---|---|
-| macOS, Apple Silicon | `mlx-whisper` on the GPU (~10× realtime on an M4) | native process (containers can't use Metal) |
-| Linux, NVIDIA GPU or CPU | `faster-whisper` (`pip` extra `[cuda]` brings the CUDA libraries; only the driver is needed) | installer *in progress* |
-| AMD / Intel GPU, or anything else | `whisper.cpp` — you install a `whisper-cli` built for your GPU (ROCm, Vulkan, CUDA, Metal, CPU) | the model downloads on first use |
-| Docker | — | not shipped; the service is written to be containerizable (env-var config, one data dir, logs on stdout, `/healthz`). An example will live in `examples/docker/` |
+| macOS (Apple Silicon) | whisper.cpp, Metal | `brew install whisper-cpp` |
+| Linux, NVIDIA / AMD / Intel GPU | whisper.cpp built with CUDA / ROCm or Vulkan / Vulkan | your distro's package, or build it (installer *in progress*) |
+| Linux, NVIDIA without compiling | faster-whisper | `pip` extra `[cuda]` (brings the CUDA libraries; only the driver is needed) |
+| CPU only | either | slower |
+| Docker | — | not shipped; the service is containerizable (env-var config, one data dir, logs on stdout, `/healthz`). An example will live in `examples/docker/` |
+
+NVIDIA/AMD/Intel paths are written to spec but not yet tested on real hardware — reports welcome.
 
 ## Install
 
@@ -34,7 +42,7 @@ cd bazarr-ai-transcriber
 ./install.sh uninstall
 ```
 
-Needs [uv](https://docs.astral.sh/uv/) and `ffmpeg`. The service starts at login (launchd)
+Needs [uv](https://docs.astral.sh/uv/) and whisper.cpp (`whisper-cli`). The service starts at login (launchd)
 and restarts on crash. Then in Bazarr:
 
 - Settings → Providers → **Whisper**: endpoint `http://host.docker.internal:9000` if Bazarr runs

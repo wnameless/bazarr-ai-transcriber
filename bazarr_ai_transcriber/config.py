@@ -44,7 +44,7 @@ DEFAULTS = {
     "server": {"host": "127.0.0.1", "port": 9000, "token": "", "allow": PRIVATE_NETS},
     "data_dir": None,  # None = platform default (see default_data_dir)
     "asr": {
-        "engine": "auto",  # auto | mlx (Apple Silicon) | faster-whisper (NVIDIA GPU or CPU) | whisper.cpp
+        "engine": "auto",  # auto (whisper.cpp if installed, else faster-whisper) | whisper.cpp | faster-whisper
         "model": "auto",   # auto = whisper-large-v3-turbo in the engine's format
         "device": "auto",  # faster-whisper: auto | cuda | cpu
         "compute_type": "auto",
