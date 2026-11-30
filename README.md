@@ -29,7 +29,7 @@ downloads on first use.
 | Linux, NVIDIA / AMD / Intel GPU | whisper.cpp built with CUDA / ROCm or Vulkan / Vulkan | your distro's package, or build it (installer *in progress*) |
 | Linux, NVIDIA without compiling | faster-whisper | `pip` extra `[cuda]` (brings the CUDA libraries; only the driver is needed) |
 | CPU only | either | slower |
-| Docker | — | not shipped; the service is containerizable (env-var config, one data dir, logs on stdout, `/healthz`). An example will live in `examples/docker/` |
+| Docker (Linux) | faster-whisper (CPU / NVIDIA) or whisper.cpp (CPU / Vulkan) | community example in [`examples/docker`](examples/docker) |
 
 NVIDIA/AMD/Intel paths are written to spec but not yet tested on real hardware — reports welcome.
 

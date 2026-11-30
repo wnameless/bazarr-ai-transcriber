@@ -29,7 +29,9 @@ if [ ! -d "$src/.git" ]; then
   git clone --depth 1 --branch "$WHISPER_CPP_VERSION" https://github.com/ggml-org/whisper.cpp.git "$src"
 fi
 # static build: whisper-cli can be copied anywhere without its shared libraries
+# GGML_NATIVE=ON tunes for this CPU (fastest); images built for other machines need OFF (portable)
 cmake -S "$src" -B "$src/build-$backend" -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF \
+      -DGGML_NATIVE="${GGML_NATIVE:-ON}" \
       -DWHISPER_BUILD_TESTS=OFF -DWHISPER_BUILD_EXAMPLES=ON ${flags[@]+"${flags[@]}"}
 cmake --build "$src/build-$backend" --config Release --target whisper-cli -j "$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)"
 mkdir -p "$prefix/bin"

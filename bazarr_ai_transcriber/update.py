@@ -43,7 +43,11 @@ def newer(a, b):
 
 
 def _git(*args):
-    r = subprocess.run(["git", "-C", SRC, *args], capture_output=True, text=True, timeout=30)
+    """git output, or None (no git installed -- e.g. a container -- not a checkout, error)."""
+    try:
+        r = subprocess.run(["git", "-C", SRC, *args], capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        return None
     return r.stdout.strip() if r.returncode == 0 else None
 
 

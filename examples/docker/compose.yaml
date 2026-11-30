@@ -1,0 +1,41 @@
+# Community example. From this folder: docker compose up -d --build
+# Then open http://127.0.0.1:9000/ and run the Setup tab.
+services:
+  bazarr-ai-transcriber:
+    build:
+      context: ../..
+      dockerfile: examples/docker/Dockerfile
+      target: cpu                 # cpu | cuda | whispercpp
+      # args: {WHISPER_CPP_BACKEND: vulkan}   # whispercpp target for AMD / Intel GPUs
+    image: bazarr-ai-transcriber:local
+    container_name: bazarr-ai-transcriber
+    restart: unless-stopped       # also how the web UI's restart button works (BAT_SUPERVISED=1)
+    environment:
+      - TZ=UTC
+      # what Bazarr should call: this container's name on the network both containers share
+      - BAT_PUBLIC_URL=http://bazarr-ai-transcriber:9000
+      # set a token if the port is published beyond 127.0.0.1 (Bazarr: Lingarr "API key" field)
+      # - BAT_TOKEN=change-me
+      # any setting: BAT__<section>__<key>=<yaml>, e.g.
+      # - BAT__translate__engine=openai
+    volumes:
+      - config:/config            # config.yaml, API key files
+      - data:/data                # history, Whisper models, Hugging Face cache
+      # CLI logins (see README): - cli-home:/home/bat
+    ports:
+      - "127.0.0.1:9000:9000"     # web UI from this machine only; Bazarr uses the container network
+    # NVIDIA (target: cuda):
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices: [{driver: nvidia, count: all, capabilities: [gpu]}]
+    # AMD / Intel (target: whispercpp, WHISPER_CPP_BACKEND=vulkan):
+    # devices: ["/dev/dri:/dev/dri"]
+    networks: [media]
+
+networks:
+  media:
+    name: media                   # put Bazarr on this network too (or use your existing one)
+volumes:
+  config:
+  data:

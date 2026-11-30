@@ -568,7 +568,7 @@ const WT = {
   e_key_ph_has:"已設定（留空沿用）", e_test:"測試翻譯", e_ok:"{s} 秒 · {m}",
   e_desc:{agy:"Antigravity（Gemini 訂閱）", claude:"Claude Code（Claude 訂閱）", codex:"Codex（ChatGPT 訂閱）", openai:"OpenAI 相容 API（OpenAI、DeepSeek、Gemini API、Ollama…）"},
   a_url:"Bazarr 連到本服務的網址", a_why_mac:"Bazarr 跑在 Mac 上的容器裡（Docker Desktop／OrbStack），用 host.docker.internal 連回這台 Mac。",
-  a_why_local:"Bazarr 在同一台機器上原生執行。", a_why_bridge:"Linux 上的容器連不到主機的 127.0.0.1，要走 Docker 橋接網路（預設 172.17.0.1）。",
+  a_why_local:"Bazarr 在同一台機器上原生執行。", a_why_env:"由環境變數 BAT_PUBLIC_URL 指定（容器裡通常是本服務的容器名稱）。", a_why_bridge:"Linux 上的容器連不到主機的 127.0.0.1，要走 Docker 橋接網路（預設 172.17.0.1）。",
   a_why_remote:"Bazarr 在另一台機器上，要用這台在同一個網路上的 IP。",
   a_public:"連到 Bazarr 走的是公網 IP，不建議讓本服務聽在公網上。請改用區網、VPN 或 Tailscale 位址，或把兩個服務放在同一台機器。",
   a_bind:"本服務目前只聽 127.0.0.1，Bazarr 連不進來。按下面的按鈕改聽 {h}，會自動產生 token（Bazarr 翻譯時會帶上），然後重啟服務。",
@@ -593,7 +593,7 @@ const WT = {
   e_key_ph_has:"saved (leave empty to keep)", e_test:"Test translation", e_ok:"{s}s · {m}",
   e_desc:{agy:"Antigravity (Gemini subscription)", claude:"Claude Code (Claude subscription)", codex:"Codex (ChatGPT subscription)", openai:"OpenAI-compatible API (OpenAI, DeepSeek, Gemini API, Ollama…)"},
   a_url:"URL Bazarr uses to reach this service", a_why_mac:"Bazarr runs in a container on this Mac (Docker Desktop / OrbStack), which reaches the Mac as host.docker.internal.",
-  a_why_local:"Bazarr runs natively on this machine.", a_why_bridge:"On Linux, containers can't reach the host's 127.0.0.1; they go through the Docker bridge (172.17.0.1 by default).",
+  a_why_local:"Bazarr runs natively on this machine.", a_why_env:"Set by BAT_PUBLIC_URL (in Docker, usually this container's name).", a_why_bridge:"On Linux, containers can't reach the host's 127.0.0.1; they go through the Docker bridge (172.17.0.1 by default).",
   a_why_remote:"Bazarr runs on another machine, so it needs this machine's address on their shared network.",
   a_public:"The route to Bazarr goes over a public IP. Don't expose this service there: use a LAN, VPN or Tailscale address, or run both on one machine.",
   a_bind:"This service only listens on 127.0.0.1, so Bazarr can't get in. The button below makes it listen on {h}, creates a token (Bazarr sends it with translations) and restarts the service.",
@@ -676,7 +676,7 @@ function renderSetup() {
     } else if (!W.bz) {
       h += `<div class="hint">${wt("need_step1")}</div><button class="b" data-wstep="1">${wt("s1")}</button>`;
     } else {
-      const sg = W.bz.suggest, why = sg.notes.includes("linux_bridge") ? "a_why_bridge" : sg.notes.includes("remote") ? "a_why_remote"
+      const sg = W.bz.suggest, why = sg.notes.includes("env") ? "a_why_env" : sg.notes.includes("linux_bridge") ? "a_why_bridge" : sg.notes.includes("remote") ? "a_why_remote"
         : W.bz.container ? "a_why_mac" : "a_why_local";
       h += `<div class="set"><label>${wt("a_url")}</label><div class="f"><input type="text" id="w-our" value="${esc(W.ov.our ?? sg.url)}">
           <div class="hint">${wt(why)}</div>${sg.notes.includes("public") ? `<div class="err" style="margin-top:6px">${wt("a_public")}</div>` : ""}
