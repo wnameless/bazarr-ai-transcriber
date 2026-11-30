@@ -314,6 +314,12 @@ class WhisperCppEngine(Engine):
     _opts = {}
 
 
+def _spoken_len(word):
+    """Rough time it takes to say a word (for words whose own timestamps are unreliable)."""
+    chars = len(word.strip()) or 1
+    return 0.07 * chars + 0.15 if _latin(word) else 0.15 * chars + 0.05
+
+
 def _latin(s):
     """No CJK / kana / hangul: pieces of such words get glued together."""
     return not any(ord(c) >= 0x2E80 for c in s)
@@ -365,6 +371,13 @@ def parse_whisper_cpp_json(raw: bytes):
                 words.append(dict(tk))
         for i in range(1, len(words)):  # keep times monotonic
             words[i]["start"] = max(words[i]["start"], words[i - 1]["start"])
+        # The first token's DTW time often sits at the start of the decoding window (silence)
+        # instead of where speech begins, seconds before the second word: pull it next to it.
+        if len(words) > 1:
+            gap = words[1]["start"] - words[0]["start"]
+            est = _spoken_len(words[0]["word"])
+            if gap > est + 0.8:
+                words[0]["start"] = words[1]["start"] - est
         # whisper.cpp's token end times run on until the next segment, which would keep every
         # cue on screen until the next line starts. DTW start times are good, so a word ends
         # where the next one starts, and the last word gets a length estimated from its text.
@@ -373,9 +386,7 @@ def parse_whisper_cpp_json(raw: bytes):
             if i + 1 < len(words):
                 w["end"] = max(w["start"], words[i + 1]["start"])
             else:
-                chars = len(w["word"].strip()) or 1
-                est = 0.07 * chars + 0.35 if _latin(w["word"]) else 0.18 * chars + 0.3
-                w["end"] = min(seg_end, w["start"] + min(max(est, 0.5), 2.0))
+                w["end"] = min(seg_end, w["start"] + min(max(_spoken_len(w["word"]) + 0.2, 0.5), 2.0))
         text = "".join(w["word"] for w in words)
         if text.strip() and words:
             segs.append({"text": text, "start": words[0]["start"], "end": words[-1]["end"], "words": words})
