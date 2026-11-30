@@ -21,9 +21,14 @@ server:
 # data_dir: /data
 
 asr:
-  engine: auto          # auto | mlx (Apple Silicon GPU) | faster-whisper (Linux: NVIDIA GPU or CPU)
-  model: auto           # auto = whisper-large-v3-turbo (~10x realtime on an M4, good ja/ko)
+  # auto picks the first one installed: mlx (Apple Silicon GPU) > faster-whisper (NVIDIA GPU or CPU)
+  # > whisper.cpp (whatever its whisper-cli was built for: CPU, CUDA, ROCm, Vulkan for AMD/Intel, Metal)
+  engine: auto
+  model: auto           # auto = whisper-large-v3-turbo in the engine's format. whisper.cpp: a ggml
+                        # file path, or a name (large-v3-turbo) downloaded once into <data_dir>/models
   device: auto          # faster-whisper only: auto | cuda | cpu
+  bin: whisper-cli      # whisper.cpp only: executable name or path
+  dtw: auto             # whisper.cpp only: token-timestamp preset ("" = off; needed for good cue timing)
   hallucination_silence_threshold: 2.0          # skip silent stretches > 2s that whisper fills with junk
   segment:                                      # how whisper output is cut into cues
     max_chars: 24       # longer segments are split between words (punctuation / longest pause)

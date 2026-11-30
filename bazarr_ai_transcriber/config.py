@@ -44,10 +44,13 @@ DEFAULTS = {
     "server": {"host": "127.0.0.1", "port": 9000, "token": "", "allow": PRIVATE_NETS},
     "data_dir": None,  # None = platform default (see default_data_dir)
     "asr": {
-        "engine": "auto",  # auto | mlx (Apple Silicon) | faster-whisper (Linux: NVIDIA GPU or CPU)
+        "engine": "auto",  # auto | mlx (Apple Silicon) | faster-whisper (NVIDIA GPU or CPU) | whisper.cpp
         "model": "auto",   # auto = whisper-large-v3-turbo in the engine's format
         "device": "auto",  # faster-whisper: auto | cuda | cpu
         "compute_type": "auto",
+        "bin": "whisper-cli",  # whisper.cpp: executable name or path
+        "dtw": "auto",         # whisper.cpp: token-timestamp preset (auto from model name, "" = off)
+        "threads": None,       # whisper.cpp: CPU threads (None = its default)
         "segment": {"max_chars": 24, "max_duration": 6.0, "line_chars": 16,
                     "latin_max_chars": 84, "latin_line_chars": 42},
         "hallucination_silence_threshold": 2.0,

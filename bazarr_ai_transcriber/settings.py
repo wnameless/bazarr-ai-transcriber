@@ -57,9 +57,10 @@ FIELDS = [
     ("auto.translate_timeout", "int", {"min": 60, "max": 86400}),
     ("auto.bazarr.url", "str", {}),
     # whisper
-    ("asr.engine", "enum", {"choices": ["auto", "mlx", "faster-whisper"]}),
+    ("asr.engine", "enum", {"choices": ["auto", "mlx", "faster-whisper", "whisper.cpp"]}),
     ("asr.model", "str", {}),
     ("asr.device", "enum", {"choices": ["auto", "cuda", "cpu"]}),
+    ("asr.bin", "str", {}),
     ("asr.hallucination_silence_threshold", "float", {"min": 0, "max": 30}),
     ("asr.segment.max_chars", "int", {"min": 4, "max": 200}),
     ("asr.segment.line_chars", "int", {"min": 4, "max": 100}),

@@ -18,8 +18,10 @@ dependencies = [
 [project.optional-dependencies]
 # Apple Silicon (Metal). Install with: uv tool install --python 3.12 -e '.[mlx]'
 mlx = ["mlx-whisper>=0.4"]
-# Linux / CUDA or CPU (engine not implemented yet; reserved)
-faster-whisper = ["faster-whisper>=1.0"]
+# Linux (or any CPU): faster-whisper / CTranslate2
+faster-whisper = ["faster-whisper>=1.1"]
+# + NVIDIA GPU: CUDA 12 runtime libraries from pip, only the driver is needed on the host
+cuda = ["faster-whisper>=1.1", "nvidia-cublas-cu12", "nvidia-cudnn-cu12>=9,<10"]
 
 [project.scripts]
 bazarr-ai-transcriber = "bazarr_ai_transcriber.__main__:main"

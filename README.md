@@ -21,7 +21,8 @@ human subtitles always win and replace it when they show up.
 | | Whisper | Notes |
 |---|---|---|
 | macOS, Apple Silicon | `mlx-whisper` on the GPU (~10× realtime on an M4) | native process (containers can't use Metal) |
-| Linux | `faster-whisper` on an NVIDIA GPU, or CPU | *in progress* |
+| Linux, NVIDIA GPU or CPU | `faster-whisper` (`pip` extra `[cuda]` brings the CUDA libraries; only the driver is needed) | installer *in progress* |
+| AMD / Intel GPU, or anything else | `whisper.cpp` — you install a `whisper-cli` built for your GPU (ROCm, Vulkan, CUDA, Metal, CPU) | the model downloads on first use |
 | Docker | — | not shipped; the service is written to be containerizable (env-var config, one data dir, logs on stdout, `/healthz`). An example will live in `examples/docker/` |
 
 ## Install

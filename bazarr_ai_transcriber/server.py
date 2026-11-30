@@ -85,7 +85,7 @@ def create_app(config_path):
         return r
 
     def asr_engine():
-        return asr.resolve(cfg.get()["asr"])
+        return asr.resolve({**cfg.get()["asr"], "models_dir": os.path.join(cfg.data_dir, "models")})
 
     def llm_engine():
         c = cfg.get()["translate"]
