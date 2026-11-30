@@ -14,6 +14,8 @@
     <!-- agy / claude / codex / ffmpeg live here -->
     <key>PATH</key><string>__PATH__</string>
     <key>HOME</key><string>__HOME__</string>
+    <!-- lets the web UI restart the service (launchd's KeepAlive starts it again) -->
+    <key>BAT_SUPERVISED</key><string>1</string>
   </dict>
   <key>RunAtLoad</key><true/>
   <key>KeepAlive</key><true/>

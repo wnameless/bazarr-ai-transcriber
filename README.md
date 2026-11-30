@@ -43,11 +43,20 @@ cd bazarr-ai-transcriber
 ```
 
 Needs [uv](https://docs.astral.sh/uv/) and whisper.cpp (`whisper-cli`). The service starts at login (launchd)
-and restarts on crash. Then in Bazarr:
+and restarts on crash.
 
-- Settings → Providers → **Whisper**: endpoint `http://host.docker.internal:9000` if Bazarr runs
-  in Docker Desktop / OrbStack on the same Mac, `http://127.0.0.1:9000` if it runs natively.
-- Settings → Subtitles → Translating → **Lingarr**: same URL.
+Then open <http://127.0.0.1:9000/>: on a fresh install the **Setup** wizard opens by itself.
+
+1. **Bazarr**: URL + API key, tested on the spot (the key goes to a chmod-600 file, not the config).
+2. **Whisper**: checks `whisper-cli`, downloads the model with progress, does a test run and shows
+   which backend it really uses (e.g. "Apple GPU (Metal)", "NVIDIA GPU (CUDA)", or a CPU warning).
+3. **Translation engine**: pick agy / claude / codex / an OpenAI-compatible API and translate two
+   test lines, which proves the login, the model name and the quota in one go.
+4. **Point Bazarr here**: works out the URL Bazarr should use (`host.docker.internal` from a Docker
+   Desktop / OrbStack container, the Docker bridge on Linux, the LAN/VPN address when Bazarr is on
+   another machine; never a public address), enables Bazarr's Whisper provider and its Lingarr
+   translator with that URL, and sets the target language and nightly schedule. If this service has
+   to listen beyond localhost it can switch over, create a token and restart itself.
 
 ## Web UI and config
 

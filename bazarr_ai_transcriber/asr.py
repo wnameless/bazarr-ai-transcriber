@@ -1,5 +1,6 @@
 """Speech-to-text engines. Input is what Bazarr sends: raw s16le mono 16 kHz PCM."""
 import logging
+import re
 import threading
 
 import numpy as np
@@ -124,6 +125,23 @@ class FasterWhisperEngine(Engine):
                             "words": [{"word": w.word, "start": w.start, "end": w.end} for w in (sg.words or [])]})
         return out
 
+    def model_status(self, opts):
+        return {"name": opts.get("model") or self._model, "present": None, "downloadable": True,
+                "note": "downloads from Hugging Face on first use"}
+
+    def download(self, opts, progress=None):
+        with self._lock:
+            self._model_for(opts)
+
+    def probe(self, opts):
+        import time
+        t = time.time()
+        with self._lock:
+            self._model_for(opts)
+        dev, ct = self._device(opts)
+        return {"ok": True, "backend": "NVIDIA GPU (CUDA)" if dev == "cuda" else "CPU", "compute_type": ct,
+                "seconds": round(time.time() - t, 1)}
+
     def detect_language(self, audio):
         """Vote over 30s windows spread across the file (the first 30s are often music)."""
         from collections import Counter
@@ -174,26 +192,71 @@ class WhisperCppEngine(Engine):
         b = self._bin(self._opts)
         return (True, "") if shutil.which(b) else (False, f"{b} not found (install whisper.cpp, or set asr.bin)")
 
-    def _model_path(self, opts):
-        """-> (path, name). Downloads a named model on first use."""
+    def model_file(self, opts):
+        """-> (path, name, url or None). A name maps to <models_dir>/ggml-<name>.bin."""
         import os
-        import urllib.request
         m = opts.get("model") or self._model
+        if m == "auto":
+            m = self._model
         if os.sep in m or m.endswith(".bin"):
             path = os.path.expanduser(m)
-            name = os.path.basename(path).removeprefix("ggml-").removesuffix(".bin")
-            return path, name
+            return path, os.path.basename(path).removeprefix("ggml-").removesuffix(".bin"), None
         d = opts.get("models_dir") or os.path.expanduser("~/.cache/whisper.cpp")
-        path = os.path.join(d, f"ggml-{m}.bin")
+        return os.path.join(d, f"ggml-{m}.bin"), m, self.MODEL_URL.format(name=m)
+
+    def model_status(self, opts):
+        import os
+        path, name, url = self.model_file(opts)
+        return {"path": path, "name": name, "present": os.path.exists(path), "downloadable": bool(url),
+                "size": os.path.getsize(path) if os.path.exists(path) else None}
+
+    def download(self, opts, progress=None):
+        """Fetch the model if missing. progress(done_bytes, total_bytes)."""
+        import os
+        import urllib.request
+        path, name, url = self.model_file(opts)
         with self._dl_lock:
-            if not os.path.exists(path):
-                os.makedirs(d, exist_ok=True)
-                url = self.MODEL_URL.format(name=m)
-                log.info("downloading whisper.cpp model %s -> %s", url, path)
-                tmp = path + ".part"
-                urllib.request.urlretrieve(url, tmp)
-                os.replace(tmp, path)
-        return path, m
+            if os.path.exists(path):
+                return path
+            if not url:
+                raise RuntimeError(f"model file not found: {path}")
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            log.info("downloading whisper.cpp model %s -> %s", url, path)
+            tmp = path + ".part"
+            with urllib.request.urlopen(url, timeout=60) as r, open(tmp, "wb") as f:
+                total = int(r.headers.get("Content-Length") or 0)
+                done = 0
+                while chunk := r.read(1 << 20):
+                    f.write(chunk)
+                    done += len(chunk)
+                    if progress:
+                        progress(done, total)
+            os.replace(tmp, path)
+        return path
+
+    def _model_path(self, opts):
+        path, name, _ = self.model_file(opts)
+        self.download(opts)
+        return path, name
+
+    def probe(self, opts):
+        """Run 2s of near-silence: proves binary + model load, and which backend it used."""
+        import time
+        t = time.time()
+        audio = (np.random.default_rng(0).standard_normal(SAMPLE_RATE * 2) * 1e-3).astype(np.float32)
+        with self._lock:
+            _, r, _ = self._run(audio, ["-l", "en"], {**opts, "quiet": False}, timeout=300)
+        err = (r.stderr + r.stdout).decode(errors="replace")
+        # "whisper_backend_init_gpu: using MTL0 backend" / CUDA0 / Vulkan0 / ROCm0 / SYCL0 -- or no such line
+        m = re.search(r"whisper_backend_init_gpu: using (\S+) backend", err)
+        dev = m.group(1) if m else ""
+        names = (("MTL", "Apple GPU (Metal)"), ("Metal", "Apple GPU (Metal)"), ("CUDA", "NVIDIA GPU (CUDA)"),
+                 ("ROCm", "AMD GPU (ROCm)"), ("HIP", "AMD GPU (ROCm)"), ("Vulkan", "GPU (Vulkan)"),
+                 ("SYCL", "Intel GPU (SYCL)"))
+        backend = next((label for pre, label in names if dev.startswith(pre)), dev or "CPU")
+        gpu = re.search(r"GPU name:\s+(.+)", err) or re.search(r"Device \d+: ([^,\n]+)", err)
+        return {"ok": True, "backend": backend, "device": gpu.group(1).strip() if gpu and dev else None,
+                "seconds": round(time.time() - t, 1)}
 
     def _run(self, audio, args, opts, timeout):
         import os
@@ -208,7 +271,7 @@ class WhisperCppEngine(Engine):
                 w.setsampwidth(2)
                 w.setframerate(SAMPLE_RATE)
                 w.writeframes((np.clip(audio, -1, 1) * 32767).astype(np.int16).tobytes())
-            quiet = [] if "-dl" in args else ["-np"]  # -np also hides the detected-language line
+            quiet = [] if "-dl" in args or opts.get("quiet") is False else ["-np"]  # -np hides diagnostics
             cmd = [self._bin(opts), "-m", path, "-f", wav, *quiet, "-of", os.path.join(tmp, "out")] + args
             if opts.get("threads"):
                 cmd += ["-t", str(opts["threads"])]

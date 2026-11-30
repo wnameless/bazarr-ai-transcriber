@@ -14,6 +14,7 @@ from fastapi import FastAPI, File, HTTPException, Query, Request, UploadFile
 from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse
 
 from . import __version__, asr, llm, settings
+from .setup import Setup, SetupError
 from .auto import Auto
 from .config import Config
 from .jobs import Jobs
@@ -29,6 +30,7 @@ def create_app(config_path):
     tr_slots = threading.BoundedSemaphore(max(1, int(cfg.get()["translate"]["max_concurrent_jobs"])))
     auto = Auto(cfg, os.path.join(cfg.data_dir, "auto.json"))
     auto.jobs = jobs
+    wizard = Setup(cfg)
     app = FastAPI(title="bazarr-ai-transcriber", version=__version__)
 
     # Bazarr's Whisper provider can't send credentials: /asr and /detect-language are only
@@ -244,6 +246,50 @@ def create_app(config_path):
         if action in ("run", "force"):
             await asyncio.sleep(0.3)  # let the run thread take the lock so the reply already says "running"
         return {"ok": True, "auto": auto_status()}
+
+    # ---------------- setup wizard ----------------
+    def _wiz(fn, *a, **kw):
+        try:
+            return fn(*a, **kw)
+        except SetupError as e:
+            return JSONResponse({"ok": False, "error": str(e)}, 400)
+
+    @app.get("/api/setup")
+    def setup_status():
+        return wizard.status()
+
+    @app.post("/api/setup/{step}")
+    async def setup_step(step: str, request: Request):
+        if not request.headers.get("content-type", "").startswith("application/json"):
+            raise HTTPException(415, "send application/json")
+        b = await request.json()
+        import anyio
+        calls = {
+            "bazarr-test": lambda: wizard.bazarr_test(b.get("url"), b.get("api_key")),
+            "bazarr-save": lambda: wizard.bazarr_save(b.get("url"), b.get("api_key")),
+            "whisper-download": wizard.whisper_download,
+            "whisper-test": wizard.whisper_test,
+            "engine-test": lambda: wizard.engine_test(b.get("engine"), b.get("overrides"), b.get("api_key")),
+            "openai-key": lambda: wizard.save_openai_key(b.get("api_key") or ""),
+            "bazarr-apply": lambda: wizard.bazarr_apply(b.get("url"), b.get("whisper", True), b.get("translator", True)),
+            "bind": lambda: wizard.bind(b.get("host")),
+            "nightly": lambda: wizard.nightly(b.get("enabled"), b.get("time"), b.get("target")),
+            "done": wizard.done,
+        }
+        if step not in calls:
+            raise HTTPException(404, f"unknown setup step {step}")
+        return await anyio.to_thread.run_sync(lambda: _wiz(calls[step]))
+
+    @app.post("/api/restart")
+    def restart():
+        """Exit and let launchd / systemd start us again (they set BAT_SUPERVISED=1)."""
+        if not os.environ.get("BAT_SUPERVISED"):
+            return JSONResponse({"ok": False, "error": "not running under launchd/systemd: restart it yourself"}, 409)
+        if jobs.snapshot()["active"]:
+            return JSONResponse({"ok": False, "error": "a job is running; try again when it's done"}, 409)
+        log.info("restart requested from the web UI")
+        threading.Timer(0.5, lambda: os._exit(0)).start()
+        return {"ok": True}
 
     # ---------------- settings (edits the YAML file in place) ----------------
     @app.get("/api/settings")

@@ -87,7 +87,7 @@ code{color:#aab6c8;font-size:12.5px}
 "use strict";
 const I18N = {
  "zh": {
-  tab_overview:"總覽", tab_queue:"補字幕排程", tab_history:"紀錄", tab_settings:"設定",
+  tab_overview:"總覽", tab_queue:"補字幕排程", tab_history:"紀錄", tab_settings:"設定", tab_setup:"設定精靈",
   now:"現在", idle:"閒置中，沒有在跑的工作", asr:"語音辨識（Whisper）", translate:"翻譯", nightly:"每晚補字幕",
   ready:"可用", unavailable:"不可用", primary:"主要", fallback:"備援", cooling:"額度用完，{t} 後再試",
   paused:"已暫停", running_now:"執行中", scheduled:"已排程", disabled:"設定中已關閉",
@@ -158,7 +158,7 @@ const I18N = {
   }
  },
  "en": {
-  tab_overview:"Overview", tab_queue:"Gap filler", tab_history:"History", tab_settings:"Settings",
+  tab_overview:"Overview", tab_queue:"Gap filler", tab_history:"History", tab_settings:"Settings", tab_setup:"Setup",
   now:"Now", idle:"Idle — nothing running", asr:"Transcription (Whisper)", translate:"Translation", nightly:"Nightly gap filler",
   ready:"ready", unavailable:"unavailable", primary:"primary", fallback:"fallback", cooling:"out of quota, retry {t}",
   paused:"Paused", running_now:"Running", scheduled:"Scheduled", disabled:"Disabled in config",
@@ -227,19 +227,19 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) poll
 function renderTabs() {
   const q = S ? S.auto.plan?.filter(p => p.state === "forced" || p.state === "eligible").length : 0;
   const tabs = [["overview", T("tab_overview")], ["queue", T("tab_queue") + (q ? `<span class="n">${q}</span>` : "")],
-                ["history", T("tab_history")], ["settings", T("tab_settings")]];
+                ["history", T("tab_history")], ["settings", T("tab_settings")], ["setup", T("tab_setup")]];
   $("#tabs").innerHTML = tabs.map(([k, l]) => `<button class="${k === tab ? "on" : ""}" data-tab="${k}">${l}</button>`).join("");
   $("#lang").textContent = lang === "zh" ? "English" : "中文";
 }
 $("#tabs").onclick = e => { const b = e.target.closest("button"); if (!b) return; tab = b.dataset.tab; location.hash = tab; $("#savebar").hidden = true;
-  if (tab === "settings") loadSettings(); else { render(); poll(); } };
-$("#lang").onclick = () => { lang = lang === "zh" ? "en" : "zh"; localStorage.setItem("lang", lang); render(); if (tab === "settings") renderSettings(); };
+  if (tab === "settings") loadSettings(); else if (tab === "setup") loadSetup(); else { render(); poll(); } };
+$("#lang").onclick = () => { lang = lang === "zh" ? "en" : "zh"; localStorage.setItem("lang", lang); render(); if (tab === "settings") renderSettings(); if (tab === "setup") renderSetup(); };
 
 function render() {
   renderTabs();
   if (!S) return;
   $("#ver").textContent = "v" + S.version;
-  if (tab === "settings") return;  // settings has its own renderer; don't wipe inputs
+  if (tab === "settings" || tab === "setup") return;  // own renderers; don't wipe inputs
   $("#main").innerHTML = (S.config_error ? `<div class="card err" style="margin-bottom:14px">${T("config_error")}${esc(S.config_error)}</div>` : "")
     + ({overview, queue, history}[tab] || overview)();
 }
@@ -509,9 +509,234 @@ $("#savebar").addEventListener("click", async e => {
 });
 window.addEventListener("beforeunload", e => { if (Object.keys(pending).length) { e.preventDefault(); e.returnValue = ""; } });
 
+// ---------------- setup wizard ----------------
+const WT = {
+ zh: {
+  title:"設定精靈", intro:"四個步驟把服務接上 Bazarr。之後隨時可以回來重跑，已設定的項目會沿用。",
+  s1:"連線到 Bazarr", s2:"語音辨識（Whisper）", s3:"翻譯引擎", s4:"讓 Bazarr 使用本服務",
+  bz_url:"Bazarr 網址", bz_key:"API key", bz_key_ph_has:"已設定（留空沿用）", bz_key_ph:"Bazarr → Settings → General → Security → API Key",
+  test:"測試", next:"下一步", back:"上一步", save_next:"儲存，下一步", skip:"略過",
+  bz_ok:"已連上 Bazarr {v}", in_container:"Bazarr 跑在容器裡", native:"Bazarr 原生執行",
+  w_engine:"引擎", w_ready:"可用", w_missing:"還沒安裝", w_model:"模型", w_present:"已下載（{s}）", w_absent:"還沒下載",
+  w_download:"下載模型（約 1.6 GB）", w_downloading:"下載中 {p}", w_probe:"試跑", w_probe_ok:"可以用：{b}{d} · 載入 {s} 秒",
+  w_cpu:"目前用 CPU 跑，速度會慢很多。有 GPU 的話，請安裝支援該 GPU 的 whisper.cpp。",
+  w_hf:"第一次使用時自動從 Hugging Face 下載", recheck:"重新檢查",
+  w_install_mac:"安裝 whisper.cpp（Metal 版）：", w_install_linux:"安裝 whisper.cpp（依顯卡選後端），或改用 faster-whisper（NVIDIA，免編譯）：",
+  e_pick:"選一個翻譯引擎", e_installed:"已安裝", e_not:"沒找到", e_model:"模型", e_effort:"思考程度", e_base:"API 網址", e_key:"API key",
+  e_key_ph_has:"已設定（留空沿用）", e_test:"測試翻譯", e_ok:"{s} 秒 · {m}",
+  e_desc:{agy:"Antigravity（Gemini 訂閱）", claude:"Claude Code（Claude 訂閱）", codex:"Codex（ChatGPT 訂閱）", openai:"OpenAI 相容 API（OpenAI、DeepSeek、Gemini API、Ollama…）"},
+  a_url:"Bazarr 連到本服務的網址", a_why_mac:"Bazarr 跑在 Mac 上的容器裡（Docker Desktop／OrbStack），用 host.docker.internal 連回這台 Mac。",
+  a_why_local:"Bazarr 在同一台機器上原生執行。", a_why_bridge:"Linux 上的容器連不到主機的 127.0.0.1，要走 Docker 橋接網路（預設 172.17.0.1）。",
+  a_why_remote:"Bazarr 在另一台機器上，要用這台在同一個網路上的 IP。",
+  a_public:"連到 Bazarr 走的是公網 IP，不建議讓本服務聽在公網上。請改用區網、VPN 或 Tailscale 位址，或把兩個服務放在同一台機器。",
+  a_bind:"本服務目前只聽 127.0.0.1，Bazarr 連不進來。按下面的按鈕改聽 {h}，會自動產生 token（Bazarr 翻譯時會帶上），然後重啟服務。",
+  a_bind_btn:"改聽 {h} 並重啟", a_restarting:"重啟中…", a_restarted:"已重啟",
+  a_whisper:"啟用 Bazarr 的 Whisper 字幕來源（找不到字幕時語音辨識）", a_translator:"Bazarr 的翻譯器改用本服務",
+  a_target:"想補的字幕語言", a_nightly:"每晚自動補字幕", a_time:"時間",
+  a_apply:"套用到 Bazarr，完成", a_done:"設定完成", a_changes:"Bazarr 上改了：", a_go:"前往總覽",
+  need_step1:"請先完成第 1 步",
+ },
+ en: {
+  title:"Setup", intro:"Four steps to hook this service up to Bazarr. Run it again any time; what's already set is kept.",
+  s1:"Connect to Bazarr", s2:"Transcription (Whisper)", s3:"Translation engine", s4:"Point Bazarr at this service",
+  bz_url:"Bazarr URL", bz_key:"API key", bz_key_ph_has:"saved (leave empty to keep)", bz_key_ph:"Bazarr → Settings → General → Security → API Key",
+  test:"Test", next:"Next", back:"Back", save_next:"Save and continue", skip:"Skip",
+  bz_ok:"Connected to Bazarr {v}", in_container:"Bazarr runs in a container", native:"Bazarr runs natively",
+  w_engine:"Engine", w_ready:"ready", w_missing:"not installed", w_model:"Model", w_present:"downloaded ({s})", w_absent:"not downloaded",
+  w_download:"Download model (~1.6 GB)", w_downloading:"Downloading {p}", w_probe:"Test run", w_probe_ok:"Works: {b}{d} · loaded in {s}s",
+  w_cpu:"Running on the CPU, which is much slower. If you have a GPU, install a whisper.cpp built for it.",
+  w_hf:"downloads from Hugging Face on first use", recheck:"Check again",
+  w_install_mac:"Install whisper.cpp (Metal):", w_install_linux:"Install whisper.cpp built for your GPU, or use faster-whisper (NVIDIA, no compiling):",
+  e_pick:"Pick a translation engine", e_installed:"installed", e_not:"not found", e_model:"Model", e_effort:"Effort", e_base:"API URL", e_key:"API key",
+  e_key_ph_has:"saved (leave empty to keep)", e_test:"Test translation", e_ok:"{s}s · {m}",
+  e_desc:{agy:"Antigravity (Gemini subscription)", claude:"Claude Code (Claude subscription)", codex:"Codex (ChatGPT subscription)", openai:"OpenAI-compatible API (OpenAI, DeepSeek, Gemini API, Ollama…)"},
+  a_url:"URL Bazarr uses to reach this service", a_why_mac:"Bazarr runs in a container on this Mac (Docker Desktop / OrbStack), which reaches the Mac as host.docker.internal.",
+  a_why_local:"Bazarr runs natively on this machine.", a_why_bridge:"On Linux, containers can't reach the host's 127.0.0.1; they go through the Docker bridge (172.17.0.1 by default).",
+  a_why_remote:"Bazarr runs on another machine, so it needs this machine's address on their shared network.",
+  a_public:"The route to Bazarr goes over a public IP. Don't expose this service there: use a LAN, VPN or Tailscale address, or run both on one machine.",
+  a_bind:"This service only listens on 127.0.0.1, so Bazarr can't get in. The button below makes it listen on {h}, creates a token (Bazarr sends it with translations) and restarts the service.",
+  a_bind_btn:"Listen on {h} and restart", a_restarting:"Restarting…", a_restarted:"Restarted",
+  a_whisper:"Enable Bazarr's Whisper provider (transcribe when no subtitle exists)", a_translator:"Use this service as Bazarr's translator",
+  a_target:"Subtitle language to fill in", a_nightly:"Fill missing subtitles every night", a_time:"at",
+  a_apply:"Apply to Bazarr and finish", a_done:"All set", a_changes:"Changed in Bazarr:", a_go:"Go to overview",
+  need_step1:"Finish step 1 first",
+ }
+};
+const wt = (k, v={}) => { let s = WT[lang][k] ?? WT.zh[k] ?? k; if (typeof s === "string") for (const [a,b] of Object.entries(v)) s = s.replaceAll(`{${a}}`, b); return s; };
+let W = {st: null, step: 1, bz: null, msg: {}, eng: null, ov: {}, done: null, busy: false, dlTimer: null};
+const mb = n => n == null ? "" : n > 1e9 ? (n / 1e9).toFixed(2) + " GB" : Math.round(n / 1e6) + " MB";
+
+async function loadSetup(st) {
+  clearTimeout(timer);
+  try { W.st = st || await api("/api/setup"); } catch (e) { toast(e.message, true); return; }
+  if (!W.eng) W.eng = W.st.translate.engine;
+  renderTabs(); renderSetup();
+}
+async function wpost(step, body={}) {
+  W.busy = true; renderSetup();
+  try { const r = await fetch(`/api/setup/${step}`, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+        return await r.json(); }
+  catch (e) { return {ok: false, error: e.message}; }
+  finally { W.busy = false; }
+}
+const ok = (t) => `<div class="ok" style="margin-top:8px">✓ ${t}</div>`;
+const bad = (t) => `<div class="err" style="margin-top:8px">✗ ${esc(t)}</div>`;
+const msg = k => { const m = W.msg[k]; return !m ? "" : m.ok ? ok(m.html) : bad(m.error); };
+
+function stepHead() {
+  return `<div class="row" style="gap:6px;margin:4px 0 16px">` + [1, 2, 3, 4].map(i =>
+    `<button class="b sm ${i === W.step ? "pri" : ""}" data-wstep="${i}">${i}. ${wt("s" + i)}</button>`).join("") + `</div>`;
+}
+function renderSetup() {
+  if (tab !== "setup" || !W.st) return;
+  const st = W.st, dis = W.busy ? "disabled" : "";
+  let h = `<div class="card hint" style="margin-bottom:10px">${wt("intro")}</div>` + stepHead() + `<div class="card">`;
+  if (W.step === 1) {
+    h += `<div class="set">
+      <label>${wt("bz_url")}</label><div class="f"><input type="text" id="w-bzurl" value="${esc(W.ov.bzurl ?? st.bazarr.url)}"></div>
+      <label>${wt("bz_key")}</label><div class="f"><input type="password" id="w-bzkey" autocomplete="off" placeholder="${esc(st.bazarr.has_key ? wt("bz_key_ph_has") : wt("bz_key_ph"))}"></div></div>
+      <div class="row"><button class="b" data-w="bz-test" ${dis}>${wt("test")}</button>
+      <button class="b pri" data-w="bz-save" ${dis}>${wt("save_next")}</button></div>${msg("bz")}`;
+  } else if (W.step === 2) {
+    const w = st.whisper, m = w.model || {}, dl = w.download || {};
+    h += `<div class="set"><label>${wt("w_engine")}</label><div class="f"><b>${esc(w.engine)}</b> ·
+        ${w.available ? `<span class="ok">${wt("w_ready")}</span>` : `<span class="bad">${wt("w_missing")}</span>`}
+        <button class="b sm" data-w="recheck">${wt("recheck")}</button>
+        ${w.available ? "" : `<div class="hint" style="margin-top:6px">${esc(w.detail)}</div>` + installHelp()}</div>
+      <label>${wt("w_model")}</label><div class="f">${esc(m.name || "")} · ${m.present === true ? `<span class="ok">${wt("w_present", {s: mb(m.size)})}</span>`
+        : m.present === false ? `<span class="warn">${wt("w_absent")}</span>` : `<span class="hint">${wt("w_hf")}</span>`}
+        ${m.present === false && dl.state !== "running" ? `<div style="margin-top:6px"><button class="b" data-w="dl" ${dis}>${wt("w_download")}</button></div>` : ""}
+        ${dl.state === "running" ? `<div class="hint">${wt("w_downloading", {p: dl.total ? Math.round(100 * dl.done / dl.total) + "%" : mb(dl.done)})}</div>
+           <div class="bar"><i style="width:${dl.total ? 100 * dl.done / dl.total : 5}%"></i></div>` : ""}
+        ${dl.state === "failed" ? bad(dl.error) : ""}</div></div>
+      <div class="row"><button class="b" data-w="probe" ${dis || (w.available ? "" : "disabled")}>${wt("w_probe")}</button>
+      <button class="b" data-wstep="1">${wt("back")}</button><button class="b pri" data-wstep="3">${wt("next")}</button></div>${msg("probe")}`;
+  } else if (W.step === 3) {
+    const E = st.translate.engines, e = W.eng, cur = E[e] || {};
+    h += `<div class="hint" style="margin-bottom:8px">${wt("e_pick")}</div><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin-bottom:12px">`
+      + Object.keys(E).map(k => `<label class="card" style="cursor:pointer;padding:10px 12px;${k === e ? "border-color:var(--acc)" : ""}">
+          <input type="radio" name="w-eng" value="${k}" ${k === e ? "checked" : ""}> <b>${k}</b>
+          <div class="hint">${esc(wt("e_desc")[k] || "")}</div>
+          <div class="hint">${E[k].available || k === "openai" ? `<span class="ok">${k === "openai" ? "" : wt("e_installed")}</span>` : `<span class="bad">${wt("e_not")}</span>`}</div></label>`).join("")
+      + `</div><div class="set">`;
+    if (e === "openai") h += `<label>${wt("e_base")}</label><div class="f"><input type="text" id="w-base" value="${esc(W.ov.base ?? cur.base_url ?? "")}"></div>
+        <label>${wt("e_key")}</label><div class="f"><input type="password" id="w-okey" autocomplete="off" placeholder="${cur.has_key ? esc(wt("e_key_ph_has")) : "sk-…"}"></div>`;
+    h += `<label>${wt("e_model")}</label><div class="f"><input type="text" id="w-model" value="${esc(W.ov.model ?? cur.model ?? "")}" list="dl-${e}">
+        <datalist id="dl-${e}">${(MODELS[e] || []).map(m => `<option value="${esc(m)}">`).join("")}</datalist></div>
+      <label>${wt("e_effort")}</label><div class="f"><select id="w-effort">${["", "low", "medium", "high", "xhigh"].map(x =>
+        `<option value="${x}" ${(W.ov.effort ?? cur.effort ?? "") === x ? "selected" : ""}>${x || T("none")}</option>`).join("")}</select></div></div>
+      <div class="row"><button class="b" data-w="e-test" ${dis}>${wt("e_test")}</button>
+      <button class="b" data-wstep="2">${wt("back")}</button><button class="b pri" data-w="e-save" ${dis}>${wt("save_next")}</button></div>${msg("eng")}`;
+  } else if (W.step === 4) {
+    if (W.done) {
+      h += `<div class="big ok">✓ ${wt("a_done")}</div><div class="hint" style="margin-top:8px">${wt("a_changes")}</div><ul>`
+        + W.done.map(c => `<li>${esc(c)}</li>`).join("") + `</ul><button class="b pri" data-w="go">${wt("a_go")}</button>`;
+    } else if (!W.bz) {
+      h += `<div class="hint">${wt("need_step1")}</div><button class="b" data-wstep="1">${wt("s1")}</button>`;
+    } else {
+      const sg = W.bz.suggest, why = sg.notes.includes("linux_bridge") ? "a_why_bridge" : sg.notes.includes("remote") ? "a_why_remote"
+        : W.bz.container ? "a_why_mac" : "a_why_local";
+      h += `<div class="set"><label>${wt("a_url")}</label><div class="f"><input type="text" id="w-our" value="${esc(W.ov.our ?? sg.url)}">
+          <div class="hint">${wt(why)}</div>${sg.notes.includes("public") ? `<div class="err" style="margin-top:6px">${wt("a_public")}</div>` : ""}
+          ${sg.needs_bind ? `<div class="warn" style="margin-top:6px">${wt("a_bind", {h: sg.needs_bind})}</div>
+            <button class="b" data-w="bind" data-host="${esc(sg.needs_bind)}" style="margin-top:6px" ${dis}>${wt("a_bind_btn", {h: sg.needs_bind})}</button>` : ""}${msg("bind")}</div>
+        <label></label><div class="f"><label><input type="checkbox" id="w-cw" checked> ${wt("a_whisper")}</label><br>
+          <label><input type="checkbox" id="w-ct" checked> ${wt("a_translator")}</label></div>
+        <label>${wt("a_target")}</label><div class="f"><select id="w-target">${W.bz.languages.map(l =>
+          `<option value="${esc(l.code)}" ${l.code === st.auto.target_language ? "selected" : ""}>${esc(l.name)} (${esc(l.code)})</option>`).join("")}</select></div>
+        <label>${wt("a_nightly")}</label><div class="f"><label class="switch"><input type="checkbox" id="w-night" ${st.auto.enabled ? "checked" : ""}><span></span></label>
+          ${wt("a_time")} <input type="time" id="w-time" value="${esc(st.auto.time)}"></div></div>
+        <div class="row"><button class="b" data-wstep="3">${wt("back")}</button>
+        <button class="b pri" data-w="apply" ${dis}>${wt("a_apply")}</button></div>${msg("apply")}`;
+    }
+  }
+  $("#main").innerHTML = h + `</div>`;
+}
+function installHelp() {
+  const mac = W.st.platform === "darwin";
+  return `<div class="hint" style="margin-top:8px">${wt(mac ? "w_install_mac" : "w_install_linux")}</div><pre style="background:#11131a;padding:8px 10px;border-radius:6px;overflow:auto">`
+    + (mac ? "brew install whisper-cpp"
+           : "# whisper.cpp: https://github.com/ggml-org/whisper.cpp#build\n#   NVIDIA: -DGGML_CUDA=1   AMD: -DGGML_HIP=1 or -DGGML_VULKAN=1   Intel: -DGGML_VULKAN=1\n# faster-whisper (NVIDIA / CPU):\nuv tool install --force -e '.[cuda]'")
+    + `</pre>`;
+}
+function readStep3() {
+  const g = id => document.getElementById(id);
+  W.ov.model = g("w-model")?.value.trim(); W.ov.effort = g("w-effort")?.value;
+  if (g("w-base")) W.ov.base = g("w-base").value.trim();
+  return {model: W.ov.model, effort: W.ov.effort || null, ...(W.eng === "openai" ? {base_url: W.ov.base} : {})};
+}
+$("#main").addEventListener("change", e => {
+  if (tab !== "setup") return;
+  if (e.target.name === "w-eng") { W.eng = e.target.value; W.ov = {}; W.msg.eng = null; renderSetup();
+    api(`/api/models?engine=${W.eng}`).then(r => { MODELS[W.eng] = r.models || []; renderSetup(); }).catch(() => {}); }
+});
+$("#main").addEventListener("click", async e => {
+  if (tab !== "setup") return;
+  const sb = e.target.closest("[data-wstep]");
+  if (sb) { W.step = +sb.dataset.wstep; renderSetup(); return; }
+  const b = e.target.closest("[data-w]"); if (!b) return;
+  const a = b.dataset.w, g = id => document.getElementById(id);
+  if (a === "bz-test" || a === "bz-save") {
+    W.ov.bzurl = g("w-bzurl").value.trim();
+    const r = await wpost(a === "bz-test" ? "bazarr-test" : "bazarr-save", {url: W.ov.bzurl, api_key: g("w-bzkey").value});
+    W.msg.bz = r.ok ? {ok: true, html: wt("bz_ok", {v: esc(r.version)}) + " · " + wt(r.container ? "in_container" : "native")} : r;
+    if (r.ok) { W.bz = r; if (a === "bz-save") { W.st = await api("/api/setup"); W.step = 2; } }
+  } else if (a === "recheck") { W.st = await api("/api/setup");
+  } else if (a === "dl") {
+    await wpost("whisper-download");
+    const tick = async () => { W.st = await api("/api/setup"); renderSetup();
+      if (W.st.whisper.download.state === "running") W.dlTimer = setTimeout(tick, 1000); };
+    tick(); return;
+  } else if (a === "probe") {
+    const r = await wpost("whisper-test");
+    W.msg.probe = r.ok ? {ok: true, html: esc(wt("w_probe_ok", {b: r.backend, d: r.device ? " · " + r.device : "", s: r.seconds}))
+      + (r.backend === "CPU" ? `<div class="warn">${wt("w_cpu")}</div>` : "")} : r;
+  } else if (a === "e-test" || a === "e-save") {
+    const ov = readStep3(), key = g("w-okey")?.value || "";
+    if (a === "e-test") {
+      const r = await wpost("engine-test", {engine: W.eng, overrides: ov, api_key: key || null});
+      W.msg.eng = r.ok ? {ok: true, html: r.source.map((s, i) => `${esc(s)} → <b>${esc(r.lines[i])}</b>`).join("<br>")
+        + `<div class="hint">${esc(wt("e_ok", {s: r.seconds, m: r.model}))}</div>`} : r;
+    } else {
+      const base = `translate.engines.${W.eng}.`, values = {"translate.engine": W.eng, [base + "model"]: ov.model, [base + "effort"]: ov.effort || ""};
+      if (W.eng === "openai") values[base + "base_url"] = ov.base_url;
+      try {
+        if (key) { const k = await wpost("openai-key", {api_key: key}); if (!k.ok) throw new Error(k.error); }
+        const cur = await api("/api/settings");
+        const r = await api("/api/settings", {method: "POST", body: JSON.stringify({version: cur.version, values})});
+        if (r.ok === false) throw new Error(r.error);
+        W.st = await api("/api/setup"); W.step = 4;
+        if (!W.bz) { const t = await wpost("bazarr-test", {url: W.st.bazarr.url}); if (t.ok) W.bz = t; }
+      } catch (err) { W.msg.eng = {ok: false, error: err.message}; }
+    }
+  } else if (a === "bind") {
+    const r = await wpost("bind", {host: b.dataset.host});
+    if (!r.ok) { W.msg.bind = r; renderSetup(); return; }
+    W.msg.bind = {ok: true, html: wt("a_restarting")}; renderSetup();
+    const rr = await fetch("/api/restart", {method: "POST", headers: {"Content-Type": "application/json"}}).then(x => x.json()).catch(() => ({ok: true}));
+    if (!rr.ok) { W.msg.bind = rr; renderSetup(); return; }
+    for (let i = 0; i < 30; i++) { await new Promise(r => setTimeout(r, 1000)); try { await api("/healthz"); break; } catch (e) {} }
+    W.msg.bind = {ok: true, html: wt("a_restarted")};
+    W.st = await api("/api/setup"); const t = await wpost("bazarr-test", {url: W.st.bazarr.url}); if (t.ok) W.bz = t;
+  } else if (a === "apply") {
+    W.ov.our = g("w-our").value.trim();
+    const r = await wpost("bazarr-apply", {url: W.ov.our, whisper: g("w-cw").checked, translator: g("w-ct").checked});
+    if (!r.ok) { W.msg.apply = r; renderSetup(); return; }
+    const n = await wpost("nightly", {enabled: g("w-night").checked, time: g("w-time").value, target: g("w-target").value});
+    if (!n.ok) { W.msg.apply = n; renderSetup(); return; }
+    await wpost("done"); W.done = r.changes;
+  } else if (a === "go") { tab = "overview"; location.hash = tab; render(); poll(); return; }
+  renderSetup();
+});
+
 renderTabs();
-if (tab === "settings") { loadSettings(); api("/api/status?history=0").then(s => { S = s; renderTabs(); $("#ver").textContent = "v" + s.version; }); }
-else poll();
+api("/api/setup").then(st => {
+  if (st.needed && tab !== "setup") { tab = "setup"; location.hash = "setup"; }
+  if (tab === "settings" || tab === "setup") {
+    tab === "settings" ? loadSettings() : loadSetup(st);
+    api("/api/status?history=0").then(s => { S = s; renderTabs(); $("#ver").textContent = "v" + s.version; });
+  } else poll();
+}).catch(() => poll());
 </script>
 </body>
 </html>

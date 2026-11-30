@@ -205,6 +205,19 @@ def save(cfg, changes, based_on):
     if locked:
         raise ValueError(f"set by environment variables, can't be changed here: {', '.join(locked)}")
     clean = {p: _coerce(p, v) for p, v in changes.items()}
+    return _write(cfg, clean, based_on)
+
+
+def write(cfg, changes):
+    """Internal writes (setup wizard): any dotted path, values already validated by the caller."""
+    locked = [p for p in changes if _is_locked(cfg, p)]
+    if locked:
+        raise ValueError(f"set by environment variables, can't be changed here: {', '.join(locked)}")
+    return _write(cfg, changes, version(cfg.path))
+
+
+def _write(cfg, clean, based_on):
+    path = cfg.path
     current = cfg.get()
     clean = {p: v for p, v in clean.items() if _plain(_get(current, p)) != v}
     if not clean:
@@ -224,7 +237,7 @@ def save(cfg, changes, based_on):
                 node[k] = CommentedMap()
             node = node[k]
         last = keys[-1]
-        if _BY_PATH[p][0] == "chain" and isinstance(node.get(last), list):
+        if _BY_PATH.get(p, ("",))[0] == "chain" and isinstance(node.get(last), list):
             _set_chain(node[last], v)
         elif isinstance(v, list):
             seq = CommentedSeq(v)

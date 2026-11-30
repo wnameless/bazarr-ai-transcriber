@@ -51,6 +51,7 @@ class Translator:
         self.progress = progress or (lambda **kw: None)
         self.calls = 0
         self.failed_attempts = 0
+        self.last_error = None
         self.models_used = set()
         self._full = ""
 
@@ -116,13 +117,15 @@ class Translator:
                 raise  # every engine is out of quota: retrying or splitting only wastes time
             except Exception as e:
                 self.failed_attempts += 1
+                self.last_error = f"{type(e).__name__}: {e}"
                 log.warning("lines %d-%d attempt %d failed: %s", start + 1, end, attempt, e)
                 time.sleep(min(30, 5 * attempt))
         if len(batch) > 5 and depth < 3:
             mid = start + len(batch) // 2
             return (self._range(lines, start, mid, glossary, src, dst, title, depth + 1)
                     + self._range(lines, mid, end, glossary, src, dst, title, depth + 1))
-        raise RuntimeError(f"could not translate lines {start + 1}-{end}")
+        raise RuntimeError(f"could not translate lines {start + 1}-{end}"
+                           + (f" (last error: {self.last_error[-300:]})" if self.last_error else ""))
 
     def translate(self, lines, src, dst, title="(unknown)"):
         """lines: list of cue texts (\\n inside a cue allowed) -> list of translated texts, same length."""
