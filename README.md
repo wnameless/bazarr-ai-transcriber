@@ -71,6 +71,18 @@ Then open <http://127.0.0.1:9000/>: on a fresh install the **Setup** wizard open
    translator with that URL, and sets the target language and nightly schedule. If this service has
    to listen beyond localhost it can switch over, create a token and restart itself.
 
+## Updates
+
+The service checks this repository's **GitHub Releases** every 12 hours (`update.check`; tagged
+releases only, never the branch tip) and shows new ones on the web UI with their notes. For a copy
+installed with `install.sh` whose git checkout has no local changes, the banner has an **Update**
+button: it checks out the release tag, re-runs `./install.sh --yes` (same answers as before) and
+waits for the service to come back on the new version, and **rolls back** to the previous checkout
+if it doesn't. Progress and the log are in the data folder (`update.json`, `update.json.log`).
+
+By hand: `git fetch --tags && git checkout <tag> && ./install.sh --yes`.
+Docker or other installs only get the notice; update them the way you installed them.
+
 ## Web UI and config
 
 <http://127.0.0.1:9000/> — running jobs with progress, engine and fallback status, the
