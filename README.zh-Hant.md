@@ -55,7 +55,7 @@ git clone https://github.com/wnameless/bazarr-ai-transcriber.git
 cd bazarr-ai-transcriber
 ./install.sh          # asks for the port, autostart and the Whisper engine
 ./install.sh --yes    # same, with the defaults / the previous answers
-./uninstall.sh        # remove the service (keeps config, keys, history, models; --purge deletes them)
+./uninstall.sh        # remove the service; asks whether to keep your settings (--keep / --purge to skip the question)
 ```
 
 `install.sh` 支援 macOS 和 Linux，需要時會安裝 [uv](https://docs.astral.sh/uv/)，並讓服務在背景執行：

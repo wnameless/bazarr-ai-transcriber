@@ -6,7 +6,16 @@
 set -uo pipefail
 tag=${1:?tag}
 status=${2:?status file}
-src="$(cd "$(dirname "$0")/.." && pwd)"
+# Run from a private copy: the git checkout below replaces this very file, and bash reads a script
+# as it goes. The copy also means this run finishes with the logic it started with; the new
+# version's update.sh is used from the next update on (its install.sh is used right away).
+if [ -z "${BAT_UPDATE_SRC:-}" ]; then
+  BAT_UPDATE_SRC="$(cd "$(dirname "$0")/.." && pwd)"
+  copy=$(mktemp "${TMPDIR:-/tmp}/bat-update.XXXXXX") && cp "$0" "$copy" && chmod +x "$copy" \
+    && BAT_UPDATE_SRC="$BAT_UPDATE_SRC" exec "$copy" "$@"
+fi
+src=$BAT_UPDATE_SRC
+case "$0" in "${TMPDIR:-/tmp}"/bat-update.*) trap 'rm -f "$0"' EXIT ;; esac
 cfgdir="${XDG_CONFIG_HOME:-$HOME/.config}/bazarr-ai-transcriber"
 exec >>"$status.log" 2>&1
 echo "=== $(date '+%F %T') update to $tag in $src"
