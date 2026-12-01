@@ -25,17 +25,19 @@ LINES_SCHEMA = {
     "properties": {"lines": {"type": "array", "items": {
         "type": "object",
         "properties": {"id": {"type": "integer"}, "text": {"type": "string"}},
-        "required": ["id", "text"]}}},
-    "required": ["lines"],
+        "required": ["id", "text"], "additionalProperties": False}}},
+    "required": ["lines"], "additionalProperties": False,
 }
 GLOSSARY_SCHEMA = {
     "type": "object",
     "properties": {"terms": {"type": "array", "items": {
         "type": "object",
         "properties": {"source": {"type": "string"}, "target": {"type": "string"}},
-        "required": ["source", "target"]}}},
-    "required": ["terms"],
+        "required": ["source", "target"], "additionalProperties": False}}},
+    "required": ["terms"], "additionalProperties": False,
 }
+# additionalProperties: false on every object, and every property required: OpenAI's strict structured
+# output (Codex CLI's --output-schema) rejects the schema otherwise; the other engines accept it as is
 
 
 def lang_name(code):
