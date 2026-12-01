@@ -206,7 +206,7 @@
    ],
    "translate.check_alignment": [
     "Comprobar la alineación de líneas",
-    "Cada línea traducida devuelve también las primeras palabras de su línea original, así que un lote en el que el modelo desplazó líneas (subtítulos una línea tarde) se detecta y se vuelve a traducir. Genera algo más de salida"
+    "Los modelos locales o pequeños a veces desplazan líneas (subtítulos una línea tarde). Con la comprobación, cada línea devuelve las primeras palabras de su línea original y un lote desplazado se vuelve a traducir; añade alrededor de un 30 % de tiempo. Automático: solo para el motor compatible con OpenAI"
    ],
    "translate.full_context": [
     "Enviar el subtítulo completo con cada lote",
@@ -338,7 +338,10 @@
   "hist_cleared": "{n} trabajos eliminados",
   "yesterday": "ayer",
   "untitled": "Audio sin título",
-  "hist_keep": "Solo se conservan los últimos {n} trabajos; los más antiguos se eliminan automáticamente."
+  "hist_keep": "Solo se conservan los últimos {n} trabajos; los más antiguos se eliminan automáticamente.",
+  "opt:translate.check_alignment:auto": "Automático (solo motor compatible con OpenAI)",
+  "opt:translate.check_alignment:on": "Siempre",
+  "opt:translate.check_alignment:off": "Desactivada"
  },
  "setup": {
   "intro": "Cuatro pasos para conectar este servicio con Bazarr. Puedes repetirlo cuando quieras; lo que ya está configurado se conserva.",

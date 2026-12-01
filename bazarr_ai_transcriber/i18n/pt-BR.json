@@ -206,7 +206,7 @@
    ],
    "translate.check_alignment": [
     "Verificar o alinhamento das linhas",
-    "Cada linha traduzida devolve também as primeiras palavras da linha original, então um lote em que o modelo deslocou linhas (legendas uma linha atrasadas) é detectado e traduzido de novo. Gera um pouco mais de saída"
+    "Modelos locais ou pequenos às vezes deslocam linhas (legendas uma linha atrasadas). Com a verificação, cada linha devolve as primeiras palavras da linha original e um lote deslocado é traduzido de novo; leva cerca de 30% mais tempo. Automático: só para o mecanismo compatível com OpenAI"
    ],
    "translate.full_context": [
     "Enviar a legenda completa com cada lote",
@@ -338,7 +338,10 @@
   "hist_cleared": "{n} tarefas excluídas",
   "yesterday": "ontem",
   "untitled": "Áudio sem título",
-  "hist_keep": "Só as últimas {n} tarefas são mantidas; as mais antigas são excluídas automaticamente."
+  "hist_keep": "Só as últimas {n} tarefas são mantidas; as mais antigas são excluídas automaticamente.",
+  "opt:translate.check_alignment:auto": "Automático (só mecanismo compatível com OpenAI)",
+  "opt:translate.check_alignment:on": "Sempre",
+  "opt:translate.check_alignment:off": "Desativada"
  },
  "setup": {
   "intro": "Quatro etapas para conectar este serviço ao Bazarr. Execute de novo quando quiser; o que já está configurado é mantido.",

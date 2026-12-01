@@ -206,7 +206,7 @@
    ],
    "translate.check_alignment": [
     "Zeilenzuordnung prüfen",
-    "Jede übersetzte Zeile gibt auch die ersten Wörter ihrer Originalzeile zurück. So fällt ein Batch auf, in dem das Modell Zeilen verschoben hat (Untertitel eine Zeile zu spät), und wird neu übersetzt. Kostet etwas mehr Ausgabe"
+    "Lokale oder kleine Modelle verschieben manchmal Zeilen (Untertitel erscheinen eine Zeile zu spät). Mit der Prüfung gibt jede Zeile die ersten Wörter ihrer Originalzeile zurück, und ein verschobener Batch wird neu übersetzt; das kostet etwa 30 % mehr Zeit. Automatisch: nur für die OpenAI-kompatible Engine"
    ],
    "translate.full_context": [
     "Vollständigen Untertitel mit jedem Batch senden",
@@ -338,7 +338,10 @@
   "hist_cleared": "{n} Aufträge gelöscht",
   "yesterday": "gestern",
   "untitled": "Unbenanntes Audio",
-  "hist_keep": "Nur die letzten {n} Aufträge bleiben erhalten, ältere werden automatisch gelöscht."
+  "hist_keep": "Nur die letzten {n} Aufträge bleiben erhalten, ältere werden automatisch gelöscht.",
+  "opt:translate.check_alignment:auto": "Automatisch (nur OpenAI-kompatible Engine)",
+  "opt:translate.check_alignment:on": "Immer",
+  "opt:translate.check_alignment:off": "Aus"
  },
  "setup": {
   "intro": "Vier Schritte, um diesen Dienst mit Bazarr zu verbinden. Jederzeit erneut ausführbar; Vorhandenes bleibt erhalten.",

@@ -163,6 +163,14 @@ def create_app(config_path):
         import anyio
         return await anyio.to_thread.run_sync(_translate, items, src, dst, title, body)
 
+    def alignment_on(c):
+        v = c.get("check_alignment", "auto")
+        if v is True or v == "on":
+            return True
+        if v is False or v == "off":
+            return False
+        return c["engine"] == "openai"  # auto
+
     def _translate(items, src, dst, title, body):
         engine, c = llm_engine()
         ok, why = engine.available()
@@ -178,7 +186,7 @@ def create_app(config_path):
                            progress=lambda **kw: jobs.update(job, **kw), full_context=c.get("full_context", False),
                            full_context_max_chars=c.get("full_context_max_chars", 60000),
                            known=series_gl.known(title, dst, lines) if per_series else None,
-                           check_alignment=c.get("check_alignment", True))
+                           check_alignment=alignment_on(c))
             try:
                 out = t.translate(lines, src, dst, title)
                 if per_series:

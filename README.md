@@ -157,6 +157,7 @@ re-flowed sentences across cues (every subtitle one line late, which an id check
 is redone. Bigger batches are faster but make that re-flowing more likely.
 
 - `codex` defaults to the `luna` tier, which works with a free ChatGPT account.
+- The line check is on by default only for the `openai` engine (`check_alignment: auto`): local and small models are the ones that shift lines, and it adds about 30% to translation time. Set `on` or `off` to force it.
 - Local OpenAI-compatible servers: if a small model copies the source or pads its answer with
   whitespace, set `json_mode: object`; for thinking models also set `effort: none`.
 

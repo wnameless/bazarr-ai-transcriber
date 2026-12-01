@@ -171,6 +171,7 @@ eine ID-Prüfung nicht erkennt), neu übersetzt. Größere Blöcke sind schnelle
 aber wahrscheinlicher.
 
 - `codex` nutzt standardmäßig die Stufe `luna`, die mit einem kostenlosen ChatGPT-Konto funktioniert.
+- Die Zeilenprüfung ist standardmäßig nur für die `openai`-Engine an (`check_alignment: auto`): Zeilen verschieben vor allem lokale und kleine Modelle, und die Prüfung kostet etwa 30 % mehr Übersetzungszeit. Mit `on` oder `off` lässt sie sich erzwingen.
 - Lokale OpenAI-kompatible Server: Wenn ein kleines Modell die Vorlage kopiert oder seine Antwort mit
   Leerzeichen auffüllt, `json_mode: object` setzen; bei Thinking-Modellen zusätzlich `effort: none`.
 

@@ -162,6 +162,7 @@ entre legendas (cada legenda uma linha atrasada, o que uma verificação de ids 
 maiores são mais rápidos, mas tornam essa redistribuição mais provável.
 
 - `codex` usa por padrão o nível `luna`, que funciona com uma conta gratuita do ChatGPT.
+- A verificação de linhas só fica ativada por padrão no mecanismo `openai` (`check_alignment: auto`): são os modelos locais e pequenos que deslocam linhas, e ela acrescenta cerca de 30% ao tempo de tradução. Use `on` ou `off` para forçá-la.
 - Servidores locais compatíveis com OpenAI: se um modelo pequeno copia o original ou enche a resposta de
   espaços em branco, defina `json_mode: object`; para modelos de raciocínio, defina também `effort: none`.
 

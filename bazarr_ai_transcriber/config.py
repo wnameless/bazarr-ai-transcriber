@@ -62,7 +62,9 @@ DEFAULTS = {
         "retries": 3,
         "glossary": True,
         "series_glossary": True,
-        "check_alignment": True,  # each line echoes the start of its source line; batches out of step are redone  # remember names per series so every episode uses the same ones
+        # each line echoes the start of its source line; batches out of step are redone. auto = only for the
+        # openai engine (local / small models shift lines; the subscription CLIs didn't in tests, and it costs ~30%)
+        "check_alignment": "auto",  # remember names per series so every episode uses the same ones
         "full_context": False,
         "full_context_max_chars": 60000,
         "quota_fallback": {"enabled": False, "cooldown_minutes": 60, "chain": []},

@@ -53,6 +53,12 @@ GLOSSARY_SCHEMA = {
 # output (Codex CLI's --output-schema) rejects the schema otherwise; the other engines accept it as is
 
 
+class Misaligned(ValueError):
+    def __init__(self, ids):
+        super().__init__(f"lines out of step at {', '.join(map(str, ids[:5]))}")
+        self.ids = ids
+
+
 def _norm(t):
     return "".join(ch for ch in t.lower() if ch.isalnum())
 
@@ -148,7 +154,7 @@ class Translator:
             off = misaligned(batch, [heads[i] for i in range(1, len(batch) + 1)])
             if off:
                 self.misaligned += 1
-                raise ValueError(f"lines out of step at {', '.join(map(str, off[:5]))}")
+                raise Misaligned(off)
         texts = [got[i] for i in range(1, len(batch) + 1)]
         if any(not t for t, s in zip(texts, batch) if s.strip()):
             raise ValueError("empty translation in batch")
@@ -162,6 +168,7 @@ class Translator:
 
     def _range(self, lines, start, end, glossary, src, dst, title, depth=0):
         batch, context = lines[start:end], lines[max(0, start - self.context):start]
+        last_off = None
         for attempt in range(1, self.retries + 1):
             try:
                 return self._batch(batch, context, glossary, src, dst, title)
@@ -171,6 +178,10 @@ class Translator:
                 self.failed_attempts += 1
                 self.last_error = f"{type(e).__name__}: {e}"
                 log.warning("lines %d-%d attempt %d failed: %s", start + 1, end, attempt, e)
+                if isinstance(e, Misaligned):
+                    if e.ids == last_off:
+                        break  # same lines out of step again: the model answers this prompt the same way, split it
+                    last_off = e.ids
                 time.sleep(min(30, 5 * attempt))
         if len(batch) > 5 and depth < 3:
             mid = start + len(batch) // 2

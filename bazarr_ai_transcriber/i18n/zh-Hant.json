@@ -206,7 +206,7 @@
    ],
    "translate.check_alignment": [
     "檢查逐行對齊",
-    "每行譯文會附上原文開頭幾個字，模型把句子挪到別行、字幕整段晚一句出現時能抓到並重翻。會多一點輸出量"
+    "本機或小模型可能把句子挪到別行，字幕整段晚一句出現。開啟後每行譯文會附上原文開頭幾個字，對不上就重翻，翻譯時間約多 30%。自動：只在 OpenAI 相容引擎時開啟"
    ],
    "translate.full_context": [
     "每批附整份原文",
@@ -338,7 +338,10 @@
   "hist_cleared": "已刪除 {n} 筆紀錄",
   "yesterday": "昨天",
   "untitled": "未命名的音訊",
-  "hist_keep": "只保留最近 {n} 筆，較舊的會自動刪除。"
+  "hist_keep": "只保留最近 {n} 筆，較舊的會自動刪除。",
+  "opt:translate.check_alignment:auto": "自動（只用於 OpenAI 相容引擎）",
+  "opt:translate.check_alignment:on": "一律開啟",
+  "opt:translate.check_alignment:off": "關閉"
  },
  "setup": {
   "intro": "四個步驟把服務接上 Bazarr。隨時可以回來重跑，已設定的項目會沿用。",

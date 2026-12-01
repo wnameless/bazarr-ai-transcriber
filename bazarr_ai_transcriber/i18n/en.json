@@ -206,7 +206,7 @@
    ],
    "translate.check_alignment": [
     "Check line alignment",
-    "Each translated line also returns the first words of its source line, so a batch where the model shifted lines (subtitles showing one line late) is caught and redone. Costs a little extra output"
+    "Lines may shift with local or small models (subtitles showing one line late). The check has each line return the first words of its source line and redoes a batch that is out of step; it adds about 30% to translation time. Auto turns it on only for the OpenAI-compatible engine"
    ],
    "translate.full_context": [
     "Send the full subtitle with every batch",
@@ -338,7 +338,10 @@
   "hist_cleared": "Deleted {n} jobs",
   "yesterday": "yesterday",
   "untitled": "Untitled audio",
-  "hist_keep": "Only the latest {n} jobs are kept; older ones are deleted automatically."
+  "hist_keep": "Only the latest {n} jobs are kept; older ones are deleted automatically.",
+  "opt:translate.check_alignment:auto": "Auto (OpenAI-compatible engine only)",
+  "opt:translate.check_alignment:on": "Always",
+  "opt:translate.check_alignment:off": "Off"
  },
  "setup": {
   "intro": "Four steps to hook this service up to Bazarr. Run it again any time; what's already set is kept.",

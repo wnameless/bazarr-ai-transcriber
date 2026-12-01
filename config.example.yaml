@@ -45,9 +45,10 @@ translate:
   context_lines: 6      # previous cues sent as context (not translated)
   retries: 3            # per batch, then the batch is split in half
   glossary: true        # build a name/term glossary once per file
-  check_alignment: true # each translated line echoes the start of its source line, so a model that shifts
-                        # lines (every subtitle one cue late) is caught and the batch redone; costs a
-                        # little output, keep it on for small or local models
+  check_alignment: auto # each translated line echoes the start of its source line, so a model that shifts
+                        # lines (every subtitle one cue late) is caught and the batch redone. Costs ~30%
+                        # more time. auto = on for the openai engine (local / small models), off for
+                        # agy / claude / codex; on / off to force it
   series_glossary: true # remember those names per series (data_dir/series-glossary.json, editable)
                         # so later episodes reuse them
   full_context: false   # also send the whole source subtitle with every batch: slightly better names /

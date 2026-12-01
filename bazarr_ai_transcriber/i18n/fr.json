@@ -206,7 +206,7 @@
    ],
    "translate.check_alignment": [
     "Vérifier l'alignement des lignes",
-    "Chaque ligne traduite renvoie aussi les premiers mots de sa ligne d'origine : un lot où le modèle a décalé les lignes (sous-titres affichés une ligne trop tard) est repéré et retraduit. Un peu plus de sortie"
+    "Les modèles locaux ou petits décalent parfois les lignes (sous-titres affichés une ligne trop tard). Avec la vérification, chaque ligne renvoie les premiers mots de sa ligne d'origine et un lot décalé est retraduit ; la traduction prend environ 30 % de temps en plus. Auto : seulement pour le moteur compatible OpenAI"
    ],
    "translate.full_context": [
     "Envoyer le sous-titre complet avec chaque lot",
@@ -338,7 +338,10 @@
   "hist_cleared": "{n} tâches supprimées",
   "yesterday": "hier",
   "untitled": "Audio sans titre",
-  "hist_keep": "Seules les {n} dernières tâches sont conservées ; les plus anciennes sont supprimées automatiquement."
+  "hist_keep": "Seules les {n} dernières tâches sont conservées ; les plus anciennes sont supprimées automatiquement.",
+  "opt:translate.check_alignment:auto": "Auto (moteur compatible OpenAI seulement)",
+  "opt:translate.check_alignment:on": "Toujours",
+  "opt:translate.check_alignment:off": "Désactivée"
  },
  "setup": {
   "intro": "Quatre étapes pour relier ce service à Bazarr. Vous pouvez les relancer à tout moment ; ce qui est déjà configuré est conservé.",

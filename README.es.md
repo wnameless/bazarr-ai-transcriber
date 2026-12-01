@@ -164,6 +164,7 @@ ids no detecta) se vuelve a hacer. Los lotes más grandes son más rápidos, per
 redistribución.
 
 - `codex` usa de forma predeterminada el nivel `luna`, que funciona con una cuenta gratuita de ChatGPT.
+- La comprobación de líneas solo está activada por defecto para el motor `openai` (`check_alignment: auto`): son los modelos locales y pequeños los que desplazan líneas, y añade alrededor de un 30 % al tiempo de traducción. Usa `on` u `off` para forzarla.
 - Servidores locales compatibles con OpenAI: si un modelo pequeño copia el original o rellena su respuesta
   con espacios en blanco, define `json_mode: object`; para los modelos de razonamiento define también `effort: none`.
 

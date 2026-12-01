@@ -176,6 +176,7 @@ qu'une vérification des id ne peut pas détecter) est refait. Des lots plus gro
 rendent ce décalage plus probable.
 
 - `codex` utilise par défaut le niveau `luna`, qui fonctionne avec un compte ChatGPT gratuit.
+- La vérification des lignes n'est activée par défaut que pour le moteur `openai` (`check_alignment: auto`) : ce sont les modèles locaux et petits qui décalent les lignes, et elle ajoute environ 30 % au temps de traduction. `on` ou `off` la forcent.
 - Serveurs locaux compatibles OpenAI : si un petit modèle recopie la source ou complète sa réponse
   avec des espaces, définissez `json_mode: object` ; pour les modèles à raisonnement, définissez aussi
   `effort: none`.

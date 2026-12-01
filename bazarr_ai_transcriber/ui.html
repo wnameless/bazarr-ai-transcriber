@@ -786,7 +786,7 @@ function input(f) {
   }
   if (f.type === "bool") return `<label class="switch${d}"><input type="checkbox" id="${id}" data-p="${f.path}" ${v ? "checked" : ""}><span></span></label>`;
   if (f.type === "enum") return `<select id="${id}" class="${d}" data-p="${f.path}">${f.choices.map(c =>
-      `<option value="${esc(c)}" ${(v ?? "") === c ? "selected" : ""}>${c ? esc(c) : T("none")}</option>`).join("")}</select>`;
+      `<option value="${esc(c)}" ${(v ?? "") === c ? "selected" : ""}>${c ? esc(D().ui[`opt:${f.path}:${c}`] ?? I18N.en.ui[`opt:${f.path}:${c}`] ?? c) : T("none")}</option>`).join("")}</select>`;
   if (f.type === "int" || f.type === "float") return `<input type="number" id="${id}" class="${d}" data-p="${f.path}" value="${esc(v)}" ${f.type === "float" ? 'step="any"' : ""} min="${f.min ?? ""}" max="${f.max ?? ""}">`;
   if (f.type === "time") return `<input type="text" id="${id}" class="time${d}" data-p="${f.path}" value="${esc(v)}" inputmode="numeric" pattern="[0-2][0-9]:[0-5][0-9]" placeholder="03:00">`;
   if (f.type === "list") return `<input type="text" id="${id}" class="${d}" data-p="${f.path}" value="${esc((v || []).join(", "))}">`;
