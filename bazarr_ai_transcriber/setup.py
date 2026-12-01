@@ -15,6 +15,7 @@ import urllib.request
 
 from . import asr, llm, settings
 from .auto import read_api_key
+from .languages import as_list
 from .translate import Translator
 
 log = logging.getLogger(__name__)
@@ -145,7 +146,7 @@ class Setup:
                         "download": self.download},
             "translate": {"engine": c["translate"]["engine"], "engines": engines},
             "auto": {"enabled": c["auto"]["enabled"], "time": c["auto"]["time"],
-                     "target_language": c["auto"]["target_language"]},
+                     "target_language": as_list(c["auto"]["target_language"])},
         }
 
     def _asr_opts(self):
@@ -165,6 +166,15 @@ class Setup:
         return {"ok": True, "version": st.get("bazarr_version"), "os": st.get("operating_system"),
                 "container": container, "suggest": self._suggest(url, container),
                 "languages": [{"code": l["code2"], "name": l["name"]} for l in langs if l.get("enabled")]}
+
+    def bazarr_languages(self):
+        """Bazarr's whole language table (with enabled flags), or None when it can't be reached."""
+        try:
+            b = self.cfg.get()["auto"]["bazarr"]
+            key = self._current_key()
+            return _bazarr(b["url"].rstrip("/"), key, path="system/languages") if key else None
+        except Exception:
+            return None
 
     def _current_key(self):
         try:
@@ -254,8 +264,8 @@ class Setup:
         ok, why = e.available()
         if not ok:
             raise SetupError(why)
-        target = BAZARR_TO_TARGET.get(self.cfg.get()["auto"]["target_language"],
-                                      self.cfg.get()["auto"]["target_language"])
+        first = (as_list(self.cfg.get()["auto"]["target_language"]) or ["zt"])[0]
+        target = BAZARR_TO_TARGET.get(first, first)
         lines = ["Good morning. Did you sleep well?", "Let's meet at the station tomorrow."]
         t = Translator(e, batch_size=10, context=0, retries=1, glossary=False, timeout=180)
         t0 = time.time()
@@ -332,6 +342,6 @@ class Setup:
         if time_:
             changes["auto.time"] = settings._coerce("auto.time", time_)
         if target:
-            changes["auto.target_language"] = str(target)
+            changes["auto.target_language"] = settings._coerce("auto.target_language", target)
         settings.write(self.cfg, changes)
         return {"ok": True}

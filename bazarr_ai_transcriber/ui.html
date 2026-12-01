@@ -169,6 +169,30 @@ details.adv[open] > summary{margin-bottom:8px}
   border-left:3px solid var(--ok);padding:10px 14px;border-radius:var(--r);box-shadow:0 8px 28px #0009}
 .toast.bad{border-left-color:var(--bad)}
 
+/* ---------- language chips ---------- */
+.lchips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;position:relative;width:min(520px,100%);min-height:38px;
+  padding:4px 6px;background:var(--sunk);border:1px solid var(--line2);border-radius:var(--r)}
+.lchips:focus-within{border-color:var(--sub)}
+.lchips.dirty{border-color:var(--warn)}
+.lchip{display:inline-flex;align-items:center;gap:6px;background:var(--raise);border:1px solid var(--line2);border-radius:14px;
+  padding:2px 3px 2px 10px;font-size:13px;line-height:1.5;user-select:none}
+.lchip[draggable=true]{cursor:grab}
+.lchip.over{border-color:var(--sub)}
+.lchip .code{color:var(--faint);font-size:11.5px}
+.lchip .ord{color:var(--sub);font-size:11.5px;font-weight:700}
+.lchip.warn{border-color:var(--warn)}
+.lchip .x{background:none;border:0;color:var(--dim);cursor:pointer;font-size:15px;line-height:1;padding:2px 6px;border-radius:10px}
+.lchip .x:hover{color:var(--ink);background:var(--line2)}
+input.lchip-in{flex:1;min-width:130px;width:auto;background:transparent;border:0;padding:4px;outline:none}
+.sugg{position:absolute;left:-1px;right:-1px;top:calc(100% + 4px);z-index:20;list-style:none;margin:0;padding:4px;background:var(--raise);
+  border:1px solid var(--line2);border-radius:var(--r);box-shadow:0 10px 30px #0009;max-height:300px;overflow:auto}
+.sugg li{padding:6px 10px;border-radius:4px;cursor:pointer;display:flex;gap:8px;align-items:baseline}
+.sugg li.act{background:var(--line)}
+.sugg .code{color:var(--faint);font-size:12px}
+.sugg .tag{margin-left:auto;font-size:11.5px;color:var(--faint);white-space:nowrap}
+.sugg .tag.warn{color:var(--warn)}
+.sugg .none{color:var(--dim);cursor:default}
+
 /* ---------- setup ---------- */
 .steps{display:flex;gap:0;margin:0 0 22px;counter-reset:st;flex-wrap:wrap;border-bottom:1px solid var(--line)}
 .steps button{font:inherit;background:none;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;color:var(--dim);
@@ -241,7 +265,10 @@ const I18N = {
   grp_eps:"{n} 集", grp_all_now:"全部立即處理", grp_skip:"全部略過",
   process_now:"立即處理", skip:"略過", unskip:"取消略過",
   nothing_missing:"沒有缺字幕的項目。", last_run:"上次執行", last_run_ago:"上次執行：{t}", never:"還沒執行過。",
-  last_empty:"沒有到期的項目，這次沒有處理任何東西。",
+  last_empty:"沒有到期的項目，這次沒有處理任何東西。", missing_langs:"缺{l}",
+  lang_ph:"輸入語言名稱或代碼…", lang_none:"找不到符合的語言", lang_off:"Bazarr 未啟用", lang_unknown:"Bazarr 不支援", lang_whisper:"Whisper 可辨識",
+  not_in_bazarr:"Bazarr 沒有啟用{l}：要先在 Bazarr 的「Languages」加入，並放進影片的語言設定檔，排程才找得到缺這些語言的項目。",
+  out_partial:"部分完成",
   out_done:"完成", out_failed:"失敗", out_skipped:"略過", out_stopped:"中止", out_error:"錯誤",
   confirm_skip:"略過「{t}」？之後不會自動處理，可以再取消略過。", confirm_skip_n:"略過這 {n} 部？之後不會自動處理，可以再取消略過。",
   // history
@@ -287,9 +314,9 @@ const I18N = {
    "auto.time":["每天執行時間","24 小時制，例如 03:00"],
    "auto.wait_days":["等待天數","缺字幕超過幾天才自動處理，先給人工字幕機會（從服務第一次看到起算）"],
    "auto.max_per_run":["每次最多處理","每部可能要用到幾分鐘 GPU 加上翻譯"],
-   "auto.target_language":["要補的字幕語言",""],
-   "auto.source_priority":["翻譯來源優先順序","用逗號分隔，例如 en, ko, ja"],
-   "auto.skip_source_languages":["不拿來翻譯的語言","例如 zh：簡中已經交給其他工具（像 OpenCC）轉繁中時填這裡"],
+   "auto.target_language":["要補的字幕語言","可以選多個；同一部片缺幾個就補幾個，語音辨識只跑一次"],
+   "auto.source_priority":["翻譯來源優先順序","有多種字幕時先用前面的。拖曳可以調整順序"],
+   "auto.skip_source_languages":["不拿來翻譯的語言","例如簡體中文：已經交給其他工具（像 OpenCC）轉繁中時加在這裡"],
    "auto.transcribe":["沒字幕時先語音辨識","沒有任何字幕時，先叫 Bazarr 下載 Whisper 辨識結果再翻譯"],
    "auto.transcribe_timeout":["語音辨識等待上限（秒）",""],
    "auto.translate_timeout":["翻譯等待上限（秒）",""],
@@ -325,7 +352,10 @@ const I18N = {
   grp_eps:"{n} episodes", grp_all_now:"Process all now", grp_skip:"Skip all",
   process_now:"Process now", skip:"Skip", unskip:"Unskip",
   nothing_missing:"Nothing is missing.", last_run:"Last run", last_run_ago:"Last run: {t}", never:"Never run yet.",
-  last_empty:"Nothing was due, so nothing was processed.",
+  last_empty:"Nothing was due, so nothing was processed.", missing_langs:"missing {l}",
+  lang_ph:"Type a language name or code…", lang_none:"No matching language", lang_off:"not enabled in Bazarr", lang_unknown:"Bazarr doesn't have it", lang_whisper:"Whisper can transcribe",
+  not_in_bazarr:"{l} isn't enabled in Bazarr: add it under Bazarr's Languages and to the items' language profile, or the gap filler won't find anything missing it.",
+  out_partial:"partly done",
   out_done:"done", out_failed:"failed", out_skipped:"skipped", out_stopped:"stopped", out_error:"error",
   confirm_skip:"Skip “{t}”? It won't be processed automatically until unskipped.", confirm_skip_n:"Skip these {n} items? They won't be processed automatically until unskipped.",
   all_history:"All jobs", f_all:"Translate & transcribe", f_tr:"Translate", f_asr:"Transcribe", f_det:"Detect language",
@@ -343,7 +373,9 @@ const I18N = {
   other_engines:"Other engines (only used when selected above or in the fallback chain)",
   g_translate:"Translation", g_fallback:"Quota fallback", g_nightly:"Nightly gap filler", g_asr:"Transcription (Whisper)", g_update:"Updates",
   config_error:"Config file error, using the last good config: ", plan_error:"Could not read Bazarr: ", offline:"service unreachable",
-  f:{"auto.target_language":["Subtitle language to fill in",""], "auto.time":["Daily run time","24-hour clock, e.g. 03:00"], "auto.enabled":["Enable the nightly gap filler",""]}
+  f:{"auto.target_language":["Subtitle languages to fill in","Pick one or more; each item gets every missing one, transcribing at most once"],
+     "auto.source_priority":["Source language priority","When several subtitles exist, the first one wins. Drag to reorder"],
+     "auto.skip_source_languages":["Never translate from","e.g. Simplified Chinese, when another tool (OpenCC) already converts it"], "auto.time":["Daily run time","24-hour clock, e.g. 03:00"], "auto.enabled":["Enable the nightly gap filler",""]}
  }
 };
 let lang = localStorage.getItem("lang") || (navigator.language.startsWith("zh") ? "zh" : "en");
@@ -374,7 +406,15 @@ function dayText(d) {
 const whenText = d => `${dayText(d)} ${hm(d)}`;
 const parseLocal = s => { const [a, b] = s.split(" "); const [y, m, d] = a.split("-").map(Number); const [h, mi] = b.split(":").map(Number); return new Date(y, m - 1, d, h, mi); };
 const LANG = {zt:"繁中", "zh-TW":"繁中", zh:"簡中", "zh-CN":"簡中", en:"英文", ja:"日文", ko:"韓文", fr:"法文", de:"德文", es:"西文", th:"泰文", vi:"越南文"};
-const langName = c => zh() ? (LANG[c] || c) : c;
+let LCAT = null;  // [{code, en, zh, whisper, enabled}] from /api/languages
+const LBY = c => LCAT && LCAT.find(l => l.code === c);
+const langFull = c => { const l = LBY(c); return l ? (zh() && l.zh ? l.zh : l.en) : (zh() && LANG[c]) || c; };
+const langName = c => zh() ? (LANG[c] || langFull(c)) : (LBY(c)?.en || c);
+const langList = cs => (Array.isArray(cs) ? cs : [cs]).map(langName).join(zh() ? "、" : ", ");
+async function loadLangs(refresh) {
+  if (LCAT && !refresh) return;
+  try { LCAT = (await api(`/api/languages${refresh ? "?refresh=true" : ""}`)).languages; } catch (e) {}
+}
 // Bazarr hands over file names: "Show - S01E02 - Title [imdbid-…] - [WEBDL-1080p][h264]" -> readable title
 const cleanTitle = t => String(t || "").replace(/\s*\[[^\]]*\]/g, "").replace(/\s*\{[^}]*\}/g, "").replace(/[\s\-–]+$/, "").replace(/\s{2,}/g, " ").trim() || t;
 
@@ -605,7 +645,7 @@ function planActions(p) {
 function planItem(p, name) {
   const [cls, txt] = stateOf(p);
   return `<div class="item"><div class="t">${esc(name || p.title)}</div><div class="acts">${planActions(p)}</div>
-    <div class="s"><span class="state ${cls}">${txt}</span> <span class="faint">${zh() ? "，" : ", "}${T("missing_for_d", {d: p.age_days})}</span></div></div>`;
+    <div class="s"><span class="state ${cls}">${txt}</span> <span class="faint">${zh() ? "，" : ", "}${S.auto.target.length > 1 && p.targets ? T("missing_langs", {l: langList(p.targets)}) + (zh() ? "，" : ", ") : ""}${T("missing_for_d", {d: p.age_days})}</span></div></div>`;
 }
 I18N.zh.missing_for_d = "已缺 {d} 天"; I18N.en.missing_for_d = "missing {d} days";
 function queue() {
@@ -638,13 +678,13 @@ function queue() {
   }).join("") || (a.plan_error ? `<div class="item"><div class="err">${T("plan_error")}${esc(a.plan_error)}</div></div>`
                                 : `<div class="item"><div class="s">${T("nothing_missing")}</div></div>`);
   const last = (a.last_result || []).map(r => {
-    const cls = r.outcome === "done" ? "ok" : r.outcome === "skipped" ? "faint" : "bad";
+    const cls = r.outcome === "done" ? "ok" : r.outcome === "skipped" ? "faint" : r.outcome === "partial" ? "warn" : "bad";
     return `<div class="item"><div class="t">${esc(cleanTitle(r.title))}</div><div class="r">${r.seconds ? dur(r.seconds) : ""}</div>
       <div class="s"><span class="${cls}">${T("out_" + r.outcome)}</span>${r.detail ? ` <span class="dim">${esc(r.detail)}</span>` : ""}</div></div>`;
   }).join("");
   return `<div class="spread"><div><b>${autoLine(a)}</b>${a.current ? ` <span class="dim">${esc(cleanTitle(a.current.title))}：${esc(a.current.step)}</span>` : ""}</div>
       <div class="row">${autoButtons(a, due)}</div></div>
-    <p class="hint" style="margin:8px 0 22px">${T("rules", {lang: langName(a.target), d: a.wait_days, t: esc(a.time), n: a.max_per_run})}</p>
+    <p class="hint" style="margin:8px 0 22px">${T("rules", {lang: langList(a.target), d: a.wait_days, t: esc(a.time), n: a.max_per_run})}</p>
     <div class="list">${body}</div>
     <h2>${a.last_run ? T("last_run_ago", {t: agoText(a.last_run)}) : T("last_run")}</h2>
     <div class="list">${last || `<div class="item"><div class="s">${a.last_run ? T("last_empty") : T("never")}</div></div>`}</div>`;
@@ -693,7 +733,7 @@ document.addEventListener("click", async e => {
 });
 
 // ---------------- settings ----------------
-let SET = null, MODELS = {}, LANGS = null, openOthers = false, openAdv = new Set();
+let SET = null, MODELS = {}, openOthers = false, openAdv = new Set();
 document.addEventListener("toggle", e => {
   if (e.target.id === "others") openOthers = e.target.open;
   if (e.target.classList && e.target.classList.contains("adv")) e.target.open ? openAdv.add(e.target.dataset.g) : openAdv.delete(e.target.dataset.g);
@@ -704,9 +744,7 @@ async function loadSettings(keep) {
   if (!keep) pending = {};
   renderTabs(); renderSettings();
   for (const eng of ["agy", "claude", "codex", "openai"]) loadModels(eng);
-  if (!LANGS) fetch("/api/setup/bazarr-test", {method: "POST", headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({url: SET.values["auto.bazarr.url"]})}).then(r => r.json())
-    .then(r => { if (r.ok && r.languages.length) { LANGS = r.languages; if (tab === "settings") renderSettings(); } }).catch(() => {});
+  if (!LCAT) loadLangs().then(() => { if (tab === "settings") renderSettings(); });
 }
 async function loadModels(eng, refresh) {
   try { const r = await api(`/api/models?engine=${eng}${refresh ? "&refresh=true" : ""}`); MODELS[eng] = r.models || [];
@@ -724,9 +762,10 @@ const ADVANCED = new Set(["translate.context_lines", "translate.retries", "trans
 function input(f) {
   if ((SET.locked || []).includes(f.path)) return `<code>${esc(JSON.stringify(SET.values[f.path]))}</code> <span class="warn" style="font-size:12.5px">${T("locked")}</span>`;
   const v = val(f.path), d = !same(v, SET.values[f.path]) ? " dirty" : "", id = `f-${f.path}`;
-  if (f.path === "auto.target_language" && LANGS) {
-    const opts = LANGS.some(l => l.code === v) ? LANGS : [{code: v, name: v}, ...LANGS];
-    return `<select id="${id}" class="${d}" data-p="${f.path}">${opts.map(l => `<option value="${esc(l.code)}" ${l.code === v ? "selected" : ""}>${esc(l.name)} (${esc(l.code)})</option>`).join("")}</select>`;
+  if (f.type === "langs") {
+    CH[f.path] = {values: [...(v || [])], kind: f.path === "auto.target_language" ? "target" : "source", ordered: f.path === "auto.source_priority",
+      dirty: !!d, onChange: vals => { setPending(f.path, vals); CH[f.path].dirty = !same(vals, SET.values[f.path]); saveBar(); refreshDef(f.path); }};
+    return chipsWrap(f.path);
   }
   if (f.type === "bool") return `<label class="switch${d}"><input type="checkbox" id="${id}" data-p="${f.path}" ${v ? "checked" : ""}><span></span></label>`;
   if (f.type === "enum") return `<select id="${id}" class="${d}" data-p="${f.path}">${f.choices.map(c =>
@@ -808,6 +847,10 @@ function readChain() {
     engine: r.querySelector('[data-c="engine"]').value, model: r.querySelector('[data-c="model"]').value.trim(),
     effort: r.querySelector('[data-c="effort"]').value || null}));
 }
+function refreshDef(path) {
+  const w = document.getElementById("cw-" + path); if (!w) return;
+  w.parentElement.querySelector(".def")?.remove(); w.insertAdjacentHTML("afterend", fmtDefault(FIELD(path)));
+}
 function setPending(p, v) { if (same(v, SET.values[p])) delete pending[p]; else pending[p] = v; }
 $("#main").addEventListener("input", e => {
   if (tab !== "settings") return;
@@ -850,6 +893,99 @@ $("#savebar").addEventListener("click", async e => {
 });
 window.addEventListener("beforeunload", e => { if (Object.keys(pending).length) { e.preventDefault(); e.returnValue = ""; } });
 
+// ---------------- language chips: type, pick from the list, chip; drag to reorder ----------------
+const CH = {};  // id -> {values, kind: "target"|"source", ordered, dirty, onChange, q, act, open}
+const chipsWrap = id => `<div class="lchips-wrap" id="cw-${esc(id)}">${chipsHtml(id)}</div>`;
+function chipsHtml(id) {
+  const s = CH[id];
+  const chips = s.values.map((c, i) => {
+    const warn = s.kind === "target" && LBY(c)?.enabled === false;
+    return `<span class="lchip ${warn ? "warn" : ""}" ${s.ordered ? 'draggable="true"' : ""} data-i="${i}">${s.ordered ? `<span class="ord">${i + 1}</span>` : ""}`
+      + `${esc(langFull(c))}<span class="code">${esc(c)}</span><button type="button" class="x" data-chip-del="${i}" aria-label="${T("remove")} ${esc(langFull(c))}">×</button></span>`;
+  }).join("");
+  const off = s.kind === "target" ? s.values.filter(c => LBY(c)?.enabled === false) : [];
+  return `<div class="lchips ${s.dirty ? "dirty" : ""}" data-chips="${esc(id)}">${chips}`
+    + `<input type="text" class="lchip-in" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sg-${esc(id)}" placeholder="${s.values.length ? "" : T("lang_ph")}" autocomplete="off" spellcheck="false">`
+    + `<ul class="sugg" id="sg-${esc(id)}" role="listbox" hidden></ul></div>`
+    + (off.length ? `<div class="hint warn" style="margin-top:6px">${esc(T("not_in_bazarr", {l: off.map(langFull).join(zh() ? "、" : ", ")}))}</div>` : "");
+}
+function chipMatches(id) {
+  const s = CH[id], q = (s.q || "").trim().toLowerCase();
+  let list = (LCAT || []).filter(l => !s.values.includes(l.code));
+  const score = l => {
+    if (!q) return (l.enabled ? 0 : 2) + (l.whisper ? 0 : 1);
+    const en = l.en.toLowerCase(), z = l.zh || "";
+    return l.code === q ? 0 : l.code.startsWith(q) ? 1 : en.startsWith(q) || z.startsWith(q) ? 2 : 3 + (l.enabled ? 0 : 1);
+  };
+  // code or the start of an English word ("bra" -> Portuguese (Brazil)), or anywhere in the Chinese name
+  const words = l => l.en.toLowerCase().split(/[\s()\-,]+/);
+  if (q) list = list.filter(l => l.code.startsWith(q) || words(l).some(w => w.startsWith(q)) || (l.zh || "").includes(q));
+  return list.sort((a, b) => score(a) - score(b) || (a.zh || a.en).localeCompare(b.zh || b.en)).slice(0, 8);
+}
+function renderSugg(id) {
+  const s = CH[id], ul = document.getElementById("sg-" + id), inp = ul?.parentElement.querySelector(".lchip-in");
+  if (!ul) return;
+  if (!s.open) { ul.hidden = true; inp.setAttribute("aria-expanded", "false"); return; }
+  const m = chipMatches(id); s.act = Math.min(s.act || 0, Math.max(0, m.length - 1));
+  ul.innerHTML = m.map((l, i) => {
+    const tag = s.kind === "target" && l.known === false ? `<span class="tag warn">${T("lang_unknown")}</span>`
+      : s.kind === "target" && l.enabled === false ? `<span class="tag warn">${T("lang_off")}</span>`
+      : s.kind === "source" && l.whisper ? `<span class="tag">${T("lang_whisper")}</span>` : "";
+    return `<li role="option" id="sg-${esc(id)}-${i}" data-code="${esc(l.code)}" class="${i === s.act ? "act" : ""}" aria-selected="${i === s.act}">${esc(zh() && l.zh ? l.zh : l.en)}`
+      + `${zh() && l.zh ? ` <span class="code">${esc(l.en)}</span>` : ""}<span class="code">${esc(l.code)}</span>${tag}</li>`;
+  }).join("") || `<li class="none" aria-disabled="true">${T("lang_none")}</li>`;
+  ul.hidden = false; inp.setAttribute("aria-expanded", "true");
+  inp.setAttribute("aria-activedescendant", m.length ? `sg-${id}-${s.act}` : "");
+  ul.querySelector(".act")?.scrollIntoView({block: "nearest"});
+}
+function chipsChanged(id, refocus) {
+  const s = CH[id]; s.q = ""; s.act = 0;
+  s.onChange([...s.values]);
+  document.getElementById("cw-" + id).innerHTML = chipsHtml(id);
+  if (refocus) { const inp = document.querySelector(`[data-chips="${CSS.escape(id)}"] .lchip-in`); inp.focus(); s.open = true; renderSugg(id); }
+}
+const chipId = el => el.closest("[data-chips]")?.dataset.chips;
+document.addEventListener("input", e => {
+  if (!e.target.classList.contains("lchip-in")) return;
+  const id = chipId(e.target); CH[id].q = e.target.value; CH[id].act = 0; CH[id].open = true; renderSugg(id);
+});
+document.addEventListener("focusin", e => {
+  if (!e.target.classList.contains("lchip-in")) return;
+  const id = chipId(e.target); CH[id].open = true; if (!LCAT) loadLangs().then(() => renderSugg(id)); renderSugg(id);
+});
+document.addEventListener("focusout", e => {
+  if (!e.target.classList.contains("lchip-in")) return;
+  const id = chipId(e.target); setTimeout(() => { if (CH[id] && document.activeElement !== e.target) { CH[id].open = false; renderSugg(id); } }, 120);
+});
+document.addEventListener("keydown", e => {
+  if (!e.target.classList.contains("lchip-in")) return;
+  const id = chipId(e.target), s = CH[id], m = chipMatches(id);
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); s.open = true;
+    s.act = ((s.act || 0) + (e.key === "ArrowDown" ? 1 : -1) + m.length) % Math.max(1, m.length); renderSugg(id); }
+  else if (e.key === "Enter") { e.preventDefault(); if (s.open && m[s.act || 0]) { s.values.push(m[s.act || 0].code); chipsChanged(id, true); } }
+  else if (e.key === "Escape") { s.open = false; renderSugg(id); }
+  else if (e.key === "Backspace" && !e.target.value && s.values.length) { s.values.pop(); chipsChanged(id, true); }
+});
+document.addEventListener("mousedown", e => {
+  const li = e.target.closest(".sugg li[data-code]"); if (!li) return;
+  e.preventDefault();  // keep focus in the input
+  const id = chipId(li); CH[id].values.push(li.dataset.code); chipsChanged(id, true);
+});
+document.addEventListener("click", e => {
+  const x = e.target.closest("[data-chip-del]");
+  if (x) { const id = chipId(x); CH[id].values.splice(+x.dataset.chipDel, 1); chipsChanged(id, true); return; }
+  const box = e.target.closest(".lchips"); if (box && !e.target.closest(".lchip")) box.querySelector(".lchip-in").focus();
+});
+let dragFrom = null;
+document.addEventListener("dragstart", e => { const c = e.target.closest?.(".lchip[draggable]"); if (!c) return;
+  dragFrom = {id: chipId(c), i: +c.dataset.i}; e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", c.dataset.i); });
+document.addEventListener("dragover", e => { const c = e.target.closest?.(".lchip[draggable]");
+  if (c && dragFrom && chipId(c) === dragFrom.id) { e.preventDefault(); document.querySelectorAll(".lchip.over").forEach(x => x.classList.remove("over")); c.classList.add("over"); } });
+document.addEventListener("drop", e => { const c = e.target.closest?.(".lchip[draggable]");
+  if (!c || !dragFrom || chipId(c) !== dragFrom.id) return; e.preventDefault();
+  const v = CH[dragFrom.id].values, [x] = v.splice(dragFrom.i, 1); v.splice(+c.dataset.i, 0, x); chipsChanged(dragFrom.id); dragFrom = null; });
+document.addEventListener("dragend", () => { dragFrom = null; document.querySelectorAll(".lchip.over").forEach(x => x.classList.remove("over")); });
+
 // ---------------- setup wizard ----------------
 const WT = {
  zh: {
@@ -876,7 +1012,7 @@ const WT = {
   a_bind:"本服務目前只聽 127.0.0.1，Bazarr 連不進來。按下面的按鈕改聽 {h}，會自動產生 token（Bazarr 翻譯時會帶上），然後重啟服務。",
   a_bind_btn:"改聽 {h} 並重啟", a_restarting:"重啟中…", a_restarted:"已重啟",
   a_whisper:"啟用 Bazarr 的 Whisper 字幕來源（找不到字幕時語音辨識）", a_translator:"Bazarr 的翻譯器改用本服務",
-  a_target:"要補的字幕語言", a_nightly:"每晚自動補字幕", a_time:"時間",
+  a_target:"要補的字幕語言（可多選）", a_nightly:"每晚自動補字幕", a_time:"時間",
   a_apply:"套用到 Bazarr，完成", a_done:"設定完成", a_changes:"Bazarr 上改了：", a_go:"前往總覽",
   need_step1:"請先完成第 1 步",
  },
@@ -904,7 +1040,7 @@ const WT = {
   a_bind:"This service only listens on 127.0.0.1, so Bazarr can't get in. The button below makes it listen on {h}, creates a token (Bazarr sends it with translations) and restarts the service.",
   a_bind_btn:"Listen on {h} and restart", a_restarting:"Restarting…", a_restarted:"Restarted",
   a_whisper:"Enable Bazarr's Whisper provider (transcribe when no subtitle exists)", a_translator:"Use this service as Bazarr's translator",
-  a_target:"Subtitle language to fill in", a_nightly:"Fill missing subtitles every night", a_time:"at",
+  a_target:"Subtitle languages to fill in", a_nightly:"Fill missing subtitles every night", a_time:"at",
   a_apply:"Apply to Bazarr and finish", a_done:"All set", a_changes:"Changed in Bazarr:", a_go:"Go to overview",
   need_step1:"Finish step 1 first",
  }
@@ -918,6 +1054,7 @@ async function loadSetup(st) {
   try { W.st = st || await api("/api/setup"); } catch (e) { toast(e.message, true); return; }
   if (!W.eng) W.eng = W.st.translate.engine;
   if (W.view === null) W.view = W.st.needed ? "steps" : "summary";
+  loadLangs().then(() => renderSetup());
   renderTabs(); renderSetup();
 }
 async function wpost(step, body={}) {
@@ -938,7 +1075,7 @@ function stepStatus() {
     2: w.available && w.model?.present !== false ? [true, wt("sum2", {e: esc(w.engine), m: esc(w.model?.name || ""), s: w.model?.present ? (zh() ? "，已下載" : wt("sum2_dl")) : ""})]
        : [false, wt("sum2_no", {d: esc(w.detail || wt("w_absent"))})],
     3: e.available ? [true, wt("sum3", {e: esc(st.translate.engine), m: esc(e.model || "")})] : [false, wt("sum3_no", {e: esc(st.translate.engine), d: esc(e.detail)})],
-    4: [!st.needed, st.auto.enabled ? wt("sum4", {t: esc(st.auto.time), l: langName(st.auto.target_language)}) : wt("sum4_off")],
+    4: [!st.needed, st.auto.enabled ? wt("sum4", {t: esc(st.auto.time), l: langList(st.auto.target_language)}) : wt("sum4_off")],
   };
 }
 function stepHead() {
@@ -1010,8 +1147,8 @@ function renderSetup() {
             <button class="b" data-w="bind" data-host="${esc(sg.needs_bind)}" style="margin-top:6px" ${dis}>${wt("a_bind_btn", {h: sg.needs_bind})}</button>` : ""}${msg("bind")}</div>
         <label></label><div class="f"><label><input type="checkbox" id="w-cw" checked> ${wt("a_whisper")}</label><br>
           <label><input type="checkbox" id="w-ct" checked> ${wt("a_translator")}</label></div>
-        <label for="w-target">${wt("a_target")}</label><div class="f"><select id="w-target">${W.bz.languages.map(l =>
-          `<option value="${esc(l.code)}" ${l.code === st.auto.target_language ? "selected" : ""}>${esc(l.name)} (${esc(l.code)})</option>`).join("")}</select></div>
+        <label>${wt("a_target")}</label><div class="f">${(CH["w-target"] = {values: [...(W.ov.targets ?? st.auto.target_language)], kind: "target",
+          onChange: v => { W.ov.targets = v; }}, chipsWrap("w-target"))}</div>
         <label>${wt("a_nightly")}</label><div class="f"><label class="switch"><input type="checkbox" id="w-night" ${st.auto.enabled ? "checked" : ""} aria-label="${wt("a_nightly")}"><span></span></label>
           ${wt("a_time")} <input type="text" class="time" id="w-time" value="${esc(st.auto.time)}" inputmode="numeric" pattern="[0-2][0-9]:[0-5][0-9]"></div></div>
         <div class="row"><span style="flex:1"></span><button class="b" data-wstep="3">${wt("back")}</button>
@@ -1096,7 +1233,9 @@ $("#main").addEventListener("click", async e => {
     const tm = g("w-time"); if (!tm.checkValidity()) { tm.reportValidity(); return; }
     const r = await wpost("bazarr-apply", {url: W.ov.our, whisper: g("w-cw").checked, translator: g("w-ct").checked});
     if (!r.ok) { W.msg.apply = r; renderSetup(); return; }
-    const n = await wpost("nightly", {enabled: g("w-night").checked, time: tm.value, target: g("w-target").value});
+    const targets = CH["w-target"].values;
+    if (!targets.length) { W.msg.apply = {ok: false, error: zh() ? "至少選一個字幕語言" : "pick at least one subtitle language"}; renderSetup(); return; }
+    const n = await wpost("nightly", {enabled: g("w-night").checked, time: tm.value, target: targets});
     if (!n.ok) { W.msg.apply = n; renderSetup(); return; }
     await wpost("done"); W.done = r.changes;
   } else if (a === "go") { go("overview"); return; }
@@ -1104,6 +1243,7 @@ $("#main").addEventListener("click", async e => {
 });
 
 renderTabs();
+loadLangs();
 api("/api/setup").then(st => {
   if (st.needed && tab !== "setup") { tab = "setup"; location.hash = "setup"; }
   if (tab === "settings" || tab === "setup") {

@@ -91,7 +91,7 @@ translate:
       model: deepseek-chat
       effort: null
 
-# Nightly gap filler: for items Bazarr lists as missing target_language for more than
+# Nightly gap filler: for items Bazarr lists as missing a target_language for more than
 # wait_days (giving human subtitles a chance first), ask Bazarr to translate an existing
 # subtitle, or to download a Whisper transcription first when there is no subtitle at all.
 # Pause / run now / skip / process-now are buttons on the status page.
@@ -100,7 +100,8 @@ auto:
   time: "03:00"              # local time, once a day
   wait_days: 7
   max_per_run: 5             # items per run (each can mean minutes of GPU + LLM time)
-  target_language: zt        # Bazarr code: zt = Traditional Chinese, zh = Simplified, en, ja ...
+  target_language: [zt]      # Bazarr codes, one or several: zt = Traditional Chinese, zh = Simplified, en, ja ...
+                             # (each must be enabled in Bazarr and in the item's language profile)
   source_priority: [en, ko, ja]   # which existing subtitle to translate from
   skip_source_languages: []       # never translate from these, e.g. [zh] when another tool converts zh -> zt
   transcribe: true           # no subtitle at all -> Whisper (original audio language) first

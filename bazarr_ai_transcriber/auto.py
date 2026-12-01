@@ -1,6 +1,6 @@
 """Nightly gap filler: asks *Bazarr* to fill subtitles nobody published.
 
-For every item Bazarr lists as missing the target language (default zt) for more than
+For every item Bazarr lists as missing a target language (default zt; one or several) for more than
 `wait_days` (so human subtitles get a chance first):
   1. it has a subtitle in another language  -> Bazarr translate (our Lingarr API does the work)
   2. it has no subtitle at all              -> Bazarr downloads the Whisper result for the
@@ -17,6 +17,8 @@ import urllib.request
 from datetime import datetime, timedelta
 
 import yaml
+
+from .languages import as_list
 
 log = logging.getLogger(__name__)
 
@@ -221,14 +223,15 @@ class Auto:
         if use_cache and time.time() - self._preview[0] < 120 and self._preview[1] is not None:
             return self._preview[1]
         c = self.c()
-        target = c["target_language"]
+        targets = as_list(c["target_language"])
         now = time.time()
         items = self.bazarr().wanted()
         seen = self.state["first_seen"]
         keys = set()
         out = []
         for it in items:
-            if target not in it["missing"]:
+            want = [t for t in targets if t in it["missing"]]
+            if not want:
                 continue
             keys.add(it["key"])
             seen.setdefault(it["key"], now)
@@ -242,7 +245,7 @@ class Auto:
                 state, status = "eligible", "eligible"
             else:
                 state, status = "waiting", f"waiting {left:.1f}d"
-            out.append({**it, "age_days": round(age, 1), "wait_left_days": round(left, 1),
+            out.append({**it, "targets": want, "age_days": round(age, 1), "wait_left_days": round(left, 1),
                         "state": state, "status": status})
         for k in list(seen):  # forget items that are no longer missing
             if k not in keys:
@@ -253,11 +256,12 @@ class Auto:
         self._preview = (time.time(), out)
         return out
 
-    def _sources(self, detail, target):
+    def _sources(self, detail, target, made=()):
         """Usable subtitles to translate from: external files first (embedded tracks may be
-        image-based PGS/VobSub, which Bazarr can't extract), then by source_priority."""
-        prio = self.c()["source_priority"]
-        skip = {target, *(self.c().get("skip_source_languages") or [])}
+        image-based PGS/VobSub, which Bazarr can't extract), then by source_priority.
+        Languages we just produced by translating (`made`) are never used as a source."""
+        prio = as_list(self.c()["source_priority"])
+        skip = {target, *made, *as_list(self.c().get("skip_source_languages"))}
         subs = [s for s in detail.get("subtitles", []) if s.get("code2") and s["code2"] not in skip]
         subs.sort(key=lambda s: (not s.get("path"), prio.index(s["code2"]) if s["code2"] in prio else len(prio)))
         return subs
@@ -274,7 +278,7 @@ class Auto:
         results = []
         try:
             c = self.c()
-            target = c["target_language"]
+            targets = as_list(c["target_language"])
             bz = self.bazarr()
             today = datetime.now().strftime("%Y-%m-%d")
             done_today = self.state["processed_today"].get(today, 0)
@@ -293,7 +297,7 @@ class Auto:
                 it = plan[0]
                 attempted.add(it["key"])
                 try:
-                    res = self.process(bz, it, target)
+                    res = self.process(bz, it, targets)
                 except OutOfQuota as e:
                     results.append({"title": it["title"], "outcome": "stopped",
                                     "detail": f"out of quota on every engine, rest waits for the next run: {e}"[:300]})
@@ -376,53 +380,68 @@ class Auto:
                 return j.get("error") or "failed"
         return None
 
-    def process(self, bz, it, target):
+    def process(self, bz, it, targets):
+        """Fill every target language the item is missing. Whisper runs at most once: its
+        subtitle stays on the item and is the source for the next target too."""
         t0 = time.time()
         title = it["title"]
-        steps = []
+        steps, made, bad = [], [], set()
         try:
             detail = bz.item(it)
-            if target not in [m["code2"] for m in detail.get("missing_subtitles", [])]:
+            missing = [t for t in targets if t in [m["code2"] for m in detail.get("missing_subtitles", [])]]
+            if not missing:
                 return {"title": title, "outcome": "skipped", "detail": "no longer missing"}
-            tried = set()
-            for src in self._sources(detail, target):
-                tried.add(src.get("path") or src.get("id"))
-                if self._translate(bz, it, title, src, target):
-                    steps.append(f"translated {src['code2']}→{target}")
-                    return {"title": title, "outcome": "done", "detail": ", ".join(steps),
-                            "seconds": round(time.time() - t0)}
-                steps.append(f"{src['code2']}{'' if src.get('path') else ' embedded'} not usable")
-
-            if not self.c()["transcribe"]:
-                return {"title": title, "outcome": "skipped",
-                        "detail": ", ".join(steps) or "no source subtitle, transcribe off"}
-            self._set(key=it["key"], title=title, step="searching Whisper")
-            audio = [a.get("code2") for a in detail.get("audio_language", []) if a.get("code2")]
-            results = [r for r in bz.manual_search(it) if r.get("provider") == "whisperai"]
-            pick = next((r for r in results if r.get("language") in audio), None) or \
-                next((r for r in results if r.get("language") not in (target, "en")), None)
-            if not pick:
-                steps.append(f"Whisper offered nothing (audio {audio or 'unknown'})")
-                return {"title": title, "outcome": "failed", "detail": ", ".join(steps)}
-            lang = pick.get("language")
-            self._set(key=it["key"], title=title, step=f"transcribing {lang} audio")
-            bz.manual_download(it, pick)
-            detail = self._wait_for(bz, it, lambda d: any(s.get("code2") == lang and s.get("path") and
-                                                          s.get("path") not in tried for s in d.get("subtitles", [])),
-                                    self.c()["transcribe_timeout"], f"Whisper {lang} subtitle")
-            steps.append(f"transcribed {lang}")
-            src = next(s for s in detail["subtitles"]
-                       if s.get("code2") == lang and s.get("path") and s["path"] not in tried)
-            if not self._translate(bz, it, title, src, target):
-                steps.append("translation did not start")
-                return {"title": title, "outcome": "failed", "detail": ", ".join(steps)}
-            steps.append(f"translated {lang}→{target}")
-            return {"title": title, "outcome": "done", "detail": ", ".join(steps), "seconds": round(time.time() - t0)}
+            for target in missing:
+                if self._fill(bz, it, title, target, made, bad, steps, targets):
+                    made.append(target)
+            outcome = "done" if len(made) == len(missing) else "partial" if made else "failed"
+            return {"title": title, "outcome": outcome, "detail": ", ".join(steps), "seconds": round(time.time() - t0)}
         except OutOfQuota:
             raise
         except Exception as e:
             log.exception("auto: %s failed", title)
             steps.append(str(e)[:300])
-            return {"title": title, "outcome": "failed", "detail": ", ".join(steps), "seconds": round(time.time() - t0)}
+            return {"title": title, "outcome": "partial" if made else "failed", "detail": ", ".join(steps),
+                    "seconds": round(time.time() - t0)}
         finally:
             self._set()
+
+    def _fill(self, bz, it, title, target, made, bad, steps, targets):
+        """One target language: translate an existing subtitle, else transcribe then translate."""
+        detail = bz.item(it)
+        for src in self._sources(detail, target, made):
+            sid = src.get("path") or src.get("id")
+            if sid in bad:
+                continue  # already failed for an earlier target (e.g. an image-based track)
+            if self._translate(bz, it, title, src, target):
+                steps.append(f"translated {src['code2']}→{target}")
+                return True
+            bad.add(sid)
+            steps.append(f"{src['code2']}{'' if src.get('path') else ' embedded'} not usable")
+
+        if not self.c()["transcribe"]:
+            steps.append(f"{target}: no source subtitle, transcribe off")
+            return False
+        self._set(key=it["key"], title=title, step="searching Whisper")
+        audio = [a.get("code2") for a in detail.get("audio_language", []) if a.get("code2")]
+        results = [r for r in bz.manual_search(it) if r.get("provider") == "whisperai"]
+        pick = next((r for r in results if r.get("language") in audio), None) or \
+            next((r for r in results if r.get("language") not in (*targets, "en")), None)
+        if not pick:
+            steps.append(f"Whisper offered nothing (audio {audio or 'unknown'})")
+            return False
+        lang = pick.get("language")
+        self._set(key=it["key"], title=title, step=f"transcribing {lang} audio")
+        before = {s.get("path") for s in detail.get("subtitles", [])}
+        bz.manual_download(it, pick)
+        detail = self._wait_for(bz, it, lambda d: any(s.get("code2") == lang and s.get("path") and
+                                                      s.get("path") not in before for s in d.get("subtitles", [])),
+                                self.c()["transcribe_timeout"], f"Whisper {lang} subtitle")
+        steps.append(f"transcribed {lang}")
+        src = next(s for s in detail["subtitles"] if s.get("code2") == lang and s.get("path") and s["path"] not in before)
+        if not self._translate(bz, it, title, src, target):
+            bad.add(src["path"])
+            steps.append(f"{target}: translation did not start")
+            return False
+        steps.append(f"translated {lang}→{target}")
+        return True

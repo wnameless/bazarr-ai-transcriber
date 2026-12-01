@@ -16,6 +16,7 @@ import yaml
 from ruamel.yaml import YAML
 from ruamel.yaml.comments import CommentedMap, CommentedSeq
 
+from . import languages
 from .config import DEFAULTS, _merge
 
 EFFORTS = ["", "low", "medium", "high", "xhigh"]
@@ -49,9 +50,9 @@ FIELDS = [
     ("auto.time", "time", {}),
     ("auto.wait_days", "float", {"min": 0, "max": 365}),
     ("auto.max_per_run", "int", {"min": 1, "max": 100}),
-    ("auto.target_language", "str", {}),
-    ("auto.source_priority", "list", {}),
-    ("auto.skip_source_languages", "list", {}),
+    ("auto.target_language", "langs", {"min_items": 1}),
+    ("auto.source_priority", "langs", {}),
+    ("auto.skip_source_languages", "langs", {}),
     ("auto.transcribe", "bool", {}),
     ("auto.transcribe_timeout", "int", {"min": 60, "max": 86400}),
     ("auto.translate_timeout", "int", {"min": 60, "max": 86400}),
@@ -104,7 +105,7 @@ def describe(cfg):
         "path": cfg.path, "version": version(cfg.path), "error": cfg.error,
         "fields": [{"path": p, "type": t, **x} for p, t, x in FIELDS],
         "locked": [p for p, _, _ in FIELDS if _is_locked(cfg, p)],
-        "values": {p: _plain(_get(data, p)) for p, _, _ in FIELDS},
+        "values": {p: languages.as_list(_get(data, p)) if t == "langs" else _plain(_get(data, p)) for p, t, _ in FIELDS},
     }
 
 
@@ -152,6 +153,16 @@ def _coerce(path, value):
     if t == "list":
         items = value if isinstance(value, list) else str(value).split(",")
         return [str(i).strip() for i in items if str(i).strip()]
+    if t == "langs":
+        out = []
+        for code in languages.as_list(value):
+            if not re.fullmatch(r"[a-z]{2,3}", code):
+                raise ValueError(f"{path}: {code!r} is not a language code (e.g. zt, en, ja)")
+            if code not in out:
+                out.append(code)
+        if len(out) < x.get("min_items", 0):
+            raise ValueError(f"{path}: pick at least one language")
+        return out
     if t in ("str", "model"):
         v = str(value or "").strip()
         if not v and t == "model":

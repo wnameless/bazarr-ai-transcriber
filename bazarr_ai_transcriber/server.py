@@ -13,7 +13,8 @@ import time
 from fastapi import FastAPI, File, HTTPException, Query, Request, UploadFile
 from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse
 
-from . import __version__, asr, llm, settings
+from . import __version__, asr, languages, llm, settings
+from .languages import as_list
 from .setup import Setup, SetupError
 from .update import Updater
 from .auto import Auto
@@ -200,7 +201,7 @@ def create_app(config_path):
     def auto_status(preview=True):
         c = cfg.get()["auto"]
         out = {"enabled": c["enabled"], "paused": auto.state["paused"], "time": c["time"],
-               "wait_days": c["wait_days"], "max_per_run": c["max_per_run"], "target": c["target_language"],
+               "wait_days": c["wait_days"], "max_per_run": c["max_per_run"], "target": as_list(c["target_language"]),
                "next_run": auto.next_run().strftime("%Y-%m-%d %H:%M"), "running": auto.running.locked(),
                "current": auto.state.get("current"), "last_run": auto.state.get("last_run"),
                "last_result": auto.state.get("last_result", []), "skipped": auto.state.get("skipped", {}),
@@ -334,6 +335,16 @@ def create_app(config_path):
             return JSONResponse({"ok": False, "error": str(e)}, 400)
         log.info("settings saved from the web UI: %s", ", ".join(changed) or "(no change)")
         return {"ok": True, "changed": changed, **settings.describe(cfg)}
+
+    lang_cache = {"t": 0, "v": None}
+
+    @app.get("/api/languages")
+    def langs(refresh: bool = False):
+        """Whisper + Bazarr languages for the language pickers (Bazarr's list cached 10 min)."""
+        if refresh or time.time() - lang_cache["t"] > 600 or lang_cache["v"] is None:
+            lang_cache["v"] = wizard.bazarr_languages()
+            lang_cache["t"] = time.time()
+        return {"languages": languages.catalog(lang_cache["v"]), "bazarr": lang_cache["v"] is not None}
 
     @app.get("/api/models")
     def models(engine: str, refresh: bool = False):
