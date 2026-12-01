@@ -36,7 +36,7 @@ NVIDIA/AMD/Intel paths are written to spec but not yet tested on real hardware â
 ## Install
 
 ```sh
-git clone https://github.com/<owner>/bazarr-ai-transcriber.git
+git clone https://github.com/wnameless/bazarr-ai-transcriber.git
 cd bazarr-ai-transcriber
 ./install.sh          # asks for the port, autostart and the Whisper engine
 ./install.sh --yes    # same, with the defaults / the previous answers
