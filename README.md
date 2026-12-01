@@ -98,6 +98,13 @@ Every setting can also be set by environment variable — `BAT_HOST`, `BAT_PORT`
 `BAT_DATA_DIR`, `BAT_CONFIG`, or `BAT__<section>__<key>=<yaml>` for anything else
 (`BAT__translate__engine=openai`). Those win over the file and show as locked in the UI.
 
+The UI is available in English, 繁體中文, 简体中文, Deutsch, Français, Español and Português
+(Brasil); it follows the browser's language and can be switched from the header. Strings live
+in [`bazarr_ai_transcriber/i18n/`](bazarr_ai_transcriber/i18n), one JSON file per language with
+`en.json` as the source. To add a language, copy `en.json` to `<code>.json` (a BCP 47 tag),
+translate the values and set `_meta.name` / `_meta.locale`; keys you leave out fall back to
+English. Language names come from the browser (`Intl.DisplayNames`).
+
 ## Security
 
 - Listens on `127.0.0.1` by default. The service runs AI tools under your account, so don't

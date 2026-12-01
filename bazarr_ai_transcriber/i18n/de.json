@@ -1,0 +1,414 @@
+{
+ "_meta": {
+  "name": "Deutsch",
+  "locale": "de"
+ },
+ "ui": {
+  "tab_overview": "Übersicht",
+  "tab_queue": "Lückenfüller",
+  "tab_history": "Verlauf",
+  "tab_settings": "Einstellungen",
+  "tab_setup": "Einrichtung",
+  "lane_tr": "Übersetzen",
+  "lane_asr": "Transkribieren",
+  "now_mark": "jetzt",
+  "night_mark": "Lückenfüller",
+  "next_edge": "nächster Lauf {t} →",
+  "idle_ok": "Nichts aktiv",
+  "idle_next": "Nächster Lauf des Lückenfüllers: {t}, {n} Element(e) fällig",
+  "idle_next0": "Nächster Lauf des Lückenfüllers: {t}, noch nichts fällig",
+  "idle_paused": "Der nächtliche Lückenfüller ist pausiert",
+  "idle_off": "Der nächtliche Lückenfüller ist in den Einstellungen deaktiviert",
+  "idle_cool": "Kontingent von {s} aufgebraucht, neuer Versuch {t}",
+  "scr_translating": "Übersetze „{t}“",
+  "scr_glossary": "Sammle Namen und Begriffe in „{t}“",
+  "scr_waiting": "„{t}“ wartet auf eine andere Übersetzung",
+  "scr_transcribing": "Transkribiere {l} Audio von „{t}“",
+  "scr_detect": "Erkenne Sprache von „{t}“",
+  "scr_nightly": "Lückenfüller: {t}",
+  "scr_progress": "{d} / {n} Zeilen",
+  "scr_eta": "{n} Min. Audio, ca. {m} Min.",
+  "asr": "Transkription",
+  "translate": "Übersetzung",
+  "nightly": "Nächtlicher Lückenfüller",
+  "ready": "bereit",
+  "unavailable": "nicht verfügbar",
+  "then": "Wenn das Kontingent aufgebraucht ist, dann:",
+  "not_configured": "nicht eingerichtet (optional)",
+  "cooling": "Kontingent aufgebraucht, neuer Versuch {t}",
+  "paused": "Pausiert",
+  "running_now": "Läuft",
+  "disabled": "Aus",
+  "scheduled": "Nächster Lauf {t}",
+  "due": "{q} fällig, {w} wartend",
+  "run_now": "Jetzt ausführen",
+  "pause": "Pausieren",
+  "resume": "Fortsetzen",
+  "run_none": "Nichts fällig",
+  "recent": "Letzte Aufträge",
+  "see_all": "Alle Aufträge",
+  "rules": "Elemente, denen {lang} länger als {d} Tage fehlt, werden täglich um {t} verarbeitet, höchstens {n} pro Lauf (menschliche Untertitel haben Vorrang). „Jetzt verarbeiten“ überspringt die Wartezeit, rückt in der Warteschlange nach vorn und zählt nicht zum Limit.",
+  "st_waiting": "ab {d}",
+  "st_eligible": "nächster Lauf",
+  "st_forced": "eingereiht",
+  "st_skipped": "übersprungen",
+  "st_processing": "in Arbeit",
+  "grp_eps": "{n} Folgen",
+  "grp_all_now": "Alle jetzt verarbeiten",
+  "grp_skip": "Alle überspringen",
+  "process_now": "Jetzt verarbeiten",
+  "skip": "Überspringen",
+  "unskip": "Nicht mehr überspringen",
+  "nothing_missing": "Es fehlt nichts.",
+  "last_run": "Letzter Lauf",
+  "last_run_ago": "Letzter Lauf: {t}",
+  "never": "Noch nie gelaufen.",
+  "last_empty": "Nichts war fällig, daher wurde nichts verarbeitet.",
+  "missing_langs": "{l} fehlt",
+  "lang_ph": "Sprachname oder Code eingeben…",
+  "lang_none": "Keine passende Sprache",
+  "lang_off": "in Bazarr nicht aktiviert",
+  "lang_unknown": "in Bazarr nicht vorhanden",
+  "lang_whisper": "Whisper kann transkribieren",
+  "not_in_bazarr": "{l} ist in Bazarr nicht aktiviert: unter „Languages“ in Bazarr hinzufügen und ins Sprachprofil der Elemente aufnehmen, sonst findet der Lückenfüller nichts, dem es fehlt.",
+  "out_partial": "teilweise erledigt",
+  "out_done": "erledigt",
+  "out_failed": "fehlgeschlagen",
+  "out_skipped": "übersprungen",
+  "out_stopped": "gestoppt",
+  "out_error": "Fehler",
+  "confirm_skip": "„{t}“ überspringen? Es wird erst wieder automatisch verarbeitet, wenn das Überspringen aufgehoben wird.",
+  "confirm_skip_n": "Diese {n} Elemente überspringen? Sie werden erst wieder automatisch verarbeitet, wenn das Überspringen aufgehoben wird.",
+  "all_history": "Alle Aufträge",
+  "f_all": "Übersetzen & transkribieren",
+  "f_tr": "Übersetzen",
+  "f_asr": "Transkribieren",
+  "f_det": "Sprache erkennen",
+  "kind_transcribe": "Transkribieren",
+  "kind_translate": "Übersetzen",
+  "kind_detect-language": "Sprache erkennen",
+  "stage_queued": "eingereiht",
+  "stage_waiting for a slot": "wartet auf andere Übersetzung",
+  "stage_glossary": "erstellt Glossar",
+  "stage_translating": "übersetzt",
+  "stage_transcribing": "transkribiert",
+  "lines": "{n} Zeilen",
+  "audio_min": "{n} Min. Audio",
+  "speed": "{x}× Echtzeit",
+  "cues": "{n} Untertitel",
+  "calls": "{n} Aufrufe",
+  "retries": "{n} Wiederholungen",
+  "detected": "{l} erkannt",
+  "failed": "fehlgeschlagen",
+  "running": "läuft",
+  "took": "dauerte {t}",
+  "empty": "Noch keine Aufträge.",
+  "upd_new": "Neue Version {v}",
+  "upd_current": "installiert: v{v}",
+  "upd_btn": "Auf {v} aktualisieren",
+  "upd_notes": "Neuerungen",
+  "upd_manual": "Aktualisierung hier nicht möglich:",
+  "upd_confirm": "Auf {v} aktualisieren? Der Dienst startet für etwa eine halbe Minute neu; startet die neue Version nicht, wird sie zurückgesetzt.",
+  "upd_running": "Aktualisiere auf {v}: {m}",
+  "upd_failed": "Aktualisierung fehlgeschlagen:",
+  "upd_done": "Auf {v} aktualisiert",
+  "settings_note": "Einstellungen werden in <code>{p}</code> zurückgeschrieben, Kommentare und alle anderen Schlüssel bleiben erhalten. Die Datei lässt sich auch direkt bearbeiten (Änderungen gelten sofort); ändert sie sich, während diese Seite offen ist, wird das Speichern abgelehnt und die Seite neu geladen, statt sie zu überschreiben. Serveradresse und Speicherort der API keys nur über die Datei.",
+  "unsaved": "{n} ungespeicherte Änderung(en)",
+  "save": "Speichern",
+  "revert": "Verwerfen",
+  "saved": "{n} Änderung(en) gespeichert, sofort aktiv",
+  "nochange": "Keine Änderungen",
+  "conflict": "Die Konfigurationsdatei wurde gerade anderswo geändert; die neueste Version wurde geladen. Bitte prüfen und erneut speichern.",
+  "reload_models": "Modellliste aktualisieren",
+  "default_is": "Standard {v}",
+  "reset": "zurücksetzen",
+  "add_step": "Schritt hinzufügen",
+  "remove": "Entfernen",
+  "up": "Hoch",
+  "down": "Runter",
+  "none": "(keine)",
+  "locked": "durch Umgebungsvariable gesetzt",
+  "advanced": "Erweitert ({n})",
+  "on": "an",
+  "off": "aus",
+  "other_engines": "Weitere Engines (nur genutzt, wenn oben oder in der Fallback-Kette gewählt)",
+  "g_translate": "Übersetzung",
+  "g_fallback": "Kontingent-Fallback",
+  "g_nightly": "Nächtlicher Lückenfüller",
+  "g_asr": "Transkription (Whisper)",
+  "g_update": "Updates",
+  "config_error": "Fehler in der Konfigurationsdatei, letzte gültige Konfiguration wird verwendet: ",
+  "plan_error": "Bazarr konnte nicht gelesen werden: ",
+  "offline": "Dienst nicht erreichbar",
+  "f": {
+   "translate.engine": [
+    "Übersetzungs-Engine",
+    "agy = Antigravity (Gemini-Abo), claude = Claude Code, codex = ChatGPT Codex, openai = beliebige OpenAI-kompatible API (DeepSeek, Gemini API…)"
+   ],
+   "translate.engines.agy.model": [
+    "agy-Modell",
+    "Vollständiger Name oder glob (gemini-[0-9]*-hydrogen wählt immer das neueste). Ziffern im glob behalten, sonst passen auch langsame Modelle wie orchestrator"
+   ],
+   "translate.engines.agy.effort": [
+    "agy-Aufwand",
+    "Gemessen an einer Folge mit 590 Zeilen: hydrogen/medium 199 s, beste Qualität; hydrogen/low 106 s, fast genauso gut; neon/low 228 s"
+   ],
+   "translate.engines.claude.model": [
+    "claude-Modell",
+    "sonnet, opus und haiku folgen automatisch der neuesten Version"
+   ],
+   "translate.engines.claude.effort": [
+    "claude-Aufwand",
+    ""
+   ],
+   "translate.engines.codex.model": [
+    "codex-Modell",
+    ""
+   ],
+   "translate.engines.codex.effort": [
+    "codex-Aufwand",
+    ""
+   ],
+   "translate.engines.openai.base_url": [
+    "URL der OpenAI-kompatiblen API",
+    "z. B. https://api.deepseek.com/v1"
+   ],
+   "translate.engines.openai.api_key_env": [
+    "Umgebungsvariable für den API key",
+    "Nur der Name der Variable; der Schlüssel selbst wird nie in der Konfigurationsdatei gespeichert"
+   ],
+   "translate.engines.openai.model": [
+    "Modell der OpenAI-kompatiblen API",
+    ""
+   ],
+   "translate.engines.openai.effort": [
+    "Aufwand der OpenAI-kompatiblen API",
+    "Wird ignoriert, wenn das Modell es nicht unterstützt"
+   ],
+   "translate.batch_size": [
+    "Zeilen pro Batch",
+    "60–100 funktioniert gut. Größere Batches sind schneller, aber das Modell verteilt Sätze dann über Zeilen hinweg neu, sodass Untertitel zu früh oder zu spät erscheinen, und die Prüfungen erkennen das nicht"
+   ],
+   "translate.context_lines": [
+    "Kontextzeilen",
+    "Zeilen vor jedem Batch, die als Bezug mitgeschickt werden (nicht übersetzt)"
+   ],
+   "translate.retries": [
+    "Wiederholungen pro Batch",
+    "Nach so vielen Fehlschlägen wird der Batch halbiert und erneut versucht"
+   ],
+   "translate.glossary": [
+    "Glossar",
+    "Zuerst den ganzen Untertitel nach Namen und Anredeformen durchsuchen, damit jeder Batch sie gleich übersetzt"
+   ],
+   "translate.full_context": [
+    "Vollständigen Untertitel mit jedem Batch senden",
+    "Etwas bessere Anredeformen bei gleicher Geschwindigkeit, aber 5× (Folge) bis 10–20× (Film) so viel Eingabe"
+   ],
+   "translate.timeout": [
+    "Timeout pro Aufruf (Sekunden)",
+    ""
+   ],
+   "translate.quota_fallback.enabled": [
+    "Kontingent-Fallback aktivieren",
+    "Ist das Kontingent des Hauptmodells aufgebraucht oder wird es gedrosselt, die Schritte unten der Reihe nach versuchen"
+   ],
+   "translate.quota_fallback.cooldown_minutes": [
+    "Pause nach Erschöpfung (Minuten)",
+    "Wie lange ein erschöpfter Schritt ausgelassen wird"
+   ],
+   "translate.quota_fallback.chain": [
+    "Fallback-Reihenfolge",
+    "Von oben nach unten versucht. Die kostenlose Stufe der Gemini API braucht eine Schlüsseldatei (base_url und api_key_file nur in der Konfigurationsdatei einstellbar)"
+   ],
+   "auto.enabled": [
+    "Nächtlichen Lückenfüller aktivieren",
+    ""
+   ],
+   "auto.time": [
+    "Tägliche Startzeit",
+    "24-Stunden-Format, z. B. 03:00"
+   ],
+   "auto.wait_days": [
+    "Wartezeit (Tage)",
+    "Nur Elemente, denen Untertitel länger als so lange fehlen, werden verarbeitet; menschliche Untertitel haben so zuerst eine Chance (gezählt ab dem Zeitpunkt, an dem dieser Dienst das Element zuerst gesehen hat)"
+   ],
+   "auto.max_per_run": [
+    "Elemente pro Lauf",
+    "Jedes kann mehrere Minuten GPU-Zeit plus Übersetzung brauchen"
+   ],
+   "auto.target_language": [
+    "Zu ergänzende Untertitelsprachen",
+    "Eine oder mehrere wählen; jedes Element erhält alle fehlenden, transkribiert wird höchstens einmal"
+   ],
+   "auto.source_priority": [
+    "Priorität der Ausgangssprachen",
+    "Gibt es mehrere Untertitel, gewinnt der erste. Zum Umsortieren ziehen"
+   ],
+   "auto.skip_source_languages": [
+    "Nie übersetzen aus",
+    "z. B. vereinfachtem Chinesisch, wenn ein anderes Tool (OpenCC) es bereits umwandelt"
+   ],
+   "auto.transcribe": [
+    "Transkribieren, wenn kein Untertitel existiert",
+    "Gibt es gar keinen Untertitel, lässt Bazarr zuerst eine Whisper-Transkription herunterladen und übersetzt diese dann"
+   ],
+   "auto.transcribe_timeout": [
+    "Wartelimit Transkription (Sekunden)",
+    ""
+   ],
+   "auto.translate_timeout": [
+    "Wartelimit Übersetzung (Sekunden)",
+    ""
+   ],
+   "auto.bazarr.url": [
+    "Bazarr-URL",
+    ""
+   ],
+   "update.check": [
+    "Nach neuen Versionen suchen",
+    "Prüft alle 12 Stunden die GitHub-Releases; installiert nie selbstständig"
+   ],
+   "asr.engine": [
+    "Whisper-Engine",
+    "auto: whisper.cpp (whisper-cli), falls installiert, für Mac-, NVIDIA-, AMD-, Intel-GPUs und CPU; sonst faster-whisper (NVIDIA-GPU oder CPU)"
+   ],
+   "asr.model": [
+    "Whisper-Modell",
+    "auto = large-v3-turbo (im Format, das die Engine braucht)"
+   ],
+   "asr.device": [
+    "faster-whisper-Gerät",
+    "auto: cuda bei vorhandener NVIDIA-GPU, sonst cpu"
+   ],
+   "asr.bin": [
+    "whisper.cpp-Programm",
+    "Name oder vollständiger Pfad von whisper-cli"
+   ],
+   "asr.hallucination_silence_threshold": [
+    "Stille überspringen (Sekunden)",
+    "Längere Stille wird nicht transkribiert, damit Whisper keinen Text erfindet"
+   ],
+   "asr.segment.max_chars": [
+    "CJK-Zeichen pro Untertitel",
+    ""
+   ],
+   "asr.segment.line_chars": [
+    "CJK-Zeichen pro Zeile",
+    "Längere Untertitel werden auf zwei Zeilen umbrochen"
+   ],
+   "asr.segment.latin_max_chars": [
+    "Zeichen pro Untertitel (Englisch usw.)",
+    ""
+   ],
+   "asr.segment.latin_line_chars": [
+    "Zeichen pro Zeile (Englisch usw.)",
+    ""
+   ],
+   "asr.segment.max_duration": [
+    "Längster Untertitel (Sekunden)",
+    ""
+   ]
+  },
+  "ago_now": "gerade eben",
+  "ago_min": "vor {n} Min.",
+  "ago_h": "vor {n} Std.",
+  "ago_d": "vor {n} T.",
+  "dur_s": "{n} s",
+  "dur_min": "{n} Min.",
+  "dur_h": "{n} Std.",
+  "today": "heute",
+  "tomorrow": "morgen",
+  "sep_list": ", ",
+  "sep_clause": ", ",
+  "sep_colon": ": ",
+  "sep_sentence": ". ",
+  "missing_for_d": "fehlt seit {d} Tagen",
+  "language": "Sprache"
+ },
+ "setup": {
+  "intro": "Vier Schritte, um diesen Dienst mit Bazarr zu verbinden. Jederzeit erneut ausführbar; Vorhandenes bleibt erhalten.",
+  "sum_title": "Aktuelle Einrichtung",
+  "sum_hint": "Dieser Rechner ist bereits eingerichtet. Einen Schritt bearbeiten oder alle vier erneut durchlaufen.",
+  "edit": "Bearbeiten",
+  "rerun": "Einrichtung erneut ausführen",
+  "sum1": "Bazarr: {u}",
+  "sum1_no": "Bazarr ist nicht eingerichtet",
+  "sum2": "{e}, Modell {m}{s}",
+  "sum2_dl": ", heruntergeladen",
+  "sum2_no": "nicht bereit: {d}",
+  "sum3": "{e} ({m})",
+  "sum3_no": "{e} nicht bereit: {d}",
+  "sum4": "Ergänzt jede Nacht um {t} Untertitel in {l}",
+  "sum4_off": "Nächtlicher Lückenfüller ist aus",
+  "s1": "Mit Bazarr verbinden",
+  "s2": "Transkription",
+  "s3": "Übersetzungs-Engine",
+  "s4": "Bazarr auf diesen Dienst verweisen",
+  "bz_url": "Bazarr-URL",
+  "bz_key": "API key",
+  "bz_key_ph_has": "gespeichert (leer lassen zum Beibehalten)",
+  "bz_key_ph": "Bazarr → Settings → General → Security → API Key",
+  "test": "Testen",
+  "next": "Weiter",
+  "back": "Zurück",
+  "save_next": "Speichern und weiter",
+  "skip": "Überspringen",
+  "bz_ok": "Mit Bazarr {v} verbunden",
+  "in_container": "Bazarr läuft in einem Container",
+  "native": "Bazarr läuft nativ",
+  "w_engine": "Engine",
+  "w_ready": "bereit",
+  "w_missing": "nicht installiert",
+  "w_model": "Modell",
+  "w_present": "heruntergeladen ({s})",
+  "w_absent": "nicht heruntergeladen",
+  "w_download": "Modell herunterladen (~1,6 GB)",
+  "w_downloading": "Lade herunter: {p}",
+  "w_probe": "Testlauf",
+  "w_probe_ok": "Funktioniert: {b}{d}, geladen in {s} s",
+  "w_cpu": "Läuft auf der CPU, das ist deutlich langsamer. Mit GPU ein dafür gebautes whisper.cpp installieren.",
+  "w_hf": "wird bei der ersten Nutzung von Hugging Face geladen",
+  "recheck": "Erneut prüfen",
+  "w_install_mac": "whisper.cpp (Metal) installieren:",
+  "w_install_linux": "whisper.cpp für die eigene GPU installieren oder faster-whisper nutzen (NVIDIA, ohne Kompilieren):",
+  "e_pick": "Übersetzungs-Engine wählen",
+  "e_installed": "installiert",
+  "e_not": "nicht gefunden",
+  "e_model": "Modell",
+  "e_effort": "Aufwand",
+  "e_base": "API-URL",
+  "e_key": "API key",
+  "e_key_ph_has": "gespeichert (leer lassen zum Beibehalten)",
+  "e_test": "Übersetzung testen",
+  "e_ok": "{s} s, {m}",
+  "e_desc": {
+   "agy": "Antigravity (Gemini-Abo)",
+   "claude": "Claude Code (Claude-Abo)",
+   "codex": "Codex (ChatGPT-Abo)",
+   "openai": "OpenAI-kompatible API (OpenAI, DeepSeek, Gemini API, Ollama…)"
+  },
+  "a_url": "URL, über die Bazarr diesen Dienst erreicht",
+  "a_why_mac": "Bazarr läuft in einem Container auf diesem Mac (Docker Desktop / OrbStack) und erreicht den Mac als host.docker.internal.",
+  "a_why_local": "Bazarr läuft nativ auf diesem Rechner.",
+  "a_why_env": "Gesetzt durch BAT_PUBLIC_URL (in Docker meist der Name dieses Containers).",
+  "a_why_bridge": "Unter Linux erreichen Container 127.0.0.1 des Hosts nicht; sie gehen über die Docker-Bridge (standardmäßig 172.17.0.1).",
+  "a_why_remote": "Bazarr läuft auf einem anderen Rechner und braucht daher die Adresse dieses Rechners im gemeinsamen Netzwerk.",
+  "a_public": "Der Weg zu Bazarr führt über eine öffentliche IP. Diesen Dienst dort nicht freigeben: eine LAN-, VPN- oder Tailscale-Adresse nutzen oder beides auf einem Rechner betreiben.",
+  "a_bind": "Dieser Dienst lauscht nur auf 127.0.0.1, daher kommt Bazarr nicht heran. Die Schaltfläche unten lässt ihn auf {h} lauschen, erstellt einen token (Bazarr sendet ihn mit Übersetzungen) und startet den Dienst neu.",
+  "a_bind_btn": "Auf {h} lauschen und neu starten",
+  "a_restarting": "Startet neu…",
+  "a_restarted": "Neu gestartet",
+  "a_whisper": "Whisper-Anbieter in Bazarr aktivieren (transkribieren, wenn kein Untertitel existiert)",
+  "a_translator": "Diesen Dienst als Übersetzer in Bazarr nutzen",
+  "a_target": "Zu ergänzende Untertitelsprachen",
+  "a_nightly": "Fehlende Untertitel jede Nacht ergänzen",
+  "a_time": "um",
+  "a_apply": "Auf Bazarr anwenden und abschließen",
+  "a_done": "Fertig",
+  "a_changes": "In Bazarr geändert:",
+  "a_go": "Zur Übersicht",
+  "need_step1": "Zuerst Schritt 1 abschließen",
+  "need_target": "Mindestens eine Untertitelsprache wählen"
+ }
+}

@@ -23,6 +23,7 @@ input[type=radio],input[type=checkbox]{accent-color:var(--sub)}
 body{margin:0;background:var(--bg);color:var(--ink);
   font:14px/1.6 -apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Noto Sans CJK TC",system-ui,sans-serif;
   font-variant-numeric:tabular-nums}
+html:lang(zh-CN) body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans SC","Noto Sans CJK SC",system-ui,sans-serif}
 a{color:var(--sub)}
 code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px}
 code{color:#c9c4b8}
@@ -41,6 +42,13 @@ nav::-webkit-scrollbar{display:none}
 nav button{background:none;border:0;border-bottom:2px solid transparent;color:var(--dim);padding:0 12px;font:inherit;cursor:pointer;white-space:nowrap}
 nav button:hover{color:var(--ink)}
 nav button.on{color:var(--ink);border-bottom-color:var(--sub)}
+/* language picker: a short label ("DE ▾") with the native select laid over it, so the menu shows full names */
+.langsel{position:relative;display:inline-flex;align-items:center;gap:4px;font-size:12.5px;color:var(--dim);border:1px solid var(--line2);
+  border-radius:var(--r);padding:4px 9px;white-space:nowrap;cursor:pointer}
+.langsel:after{content:"";width:0;height:0;border:4px solid transparent;border-top-color:currentColor;margin-top:4px}
+.langsel:hover{color:var(--ink)}
+.langsel:focus-within{outline:2px solid var(--sub);outline-offset:2px}
+.langsel select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}
 nav .n{display:inline-block;min-width:18px;margin-left:6px;padding:0 5px;border-radius:9px;background:var(--sub);color:var(--sub-ink);font-size:11px;font-weight:700;line-height:18px;text-align:center}
 
 main{max-width:1080px;margin:0 auto;padding:24px 24px 100px}
@@ -238,180 +246,73 @@ pre.cmd{background:var(--sunk);padding:9px 11px;border-radius:var(--r);overflow:
 <header><div class="bar-in">
   <div class="brand"><span class="glyph" aria-hidden="true"></span><span class="name">bazarr-ai-transcriber</span> <small id="ver"></small></div>
   <nav id="tabs"></nav>
-  <button class="b sm" id="lang"></button>
+  <label class="langsel"><span id="lang-short" aria-hidden="true"></span><select id="lang"></select></label>
 </div></header>
 <main id="main"></main>
 <div id="savebar" class="savebar" hidden><div class="bar-in" id="savebar-in"></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 <script>
 "use strict";
-const I18N = {
- "zh": {
-  tab_overview:"總覽", tab_queue:"補字幕排程", tab_history:"紀錄", tab_settings:"設定", tab_setup:"設定精靈",
-  // overview
-  lane_tr:"翻譯", lane_asr:"辨識", now_mark:"現在", night_mark:"補字幕", next_edge:"下次補字幕 {t} →",
-  idle_ok:"目前沒有工作在跑", idle_next:"下次補字幕：{t}，到時有 {n} 部到期", idle_next0:"下次補字幕：{t}，目前沒有到期的項目",
-  idle_paused:"每晚補字幕已暫停", idle_off:"每晚補字幕在設定中關閉", idle_cool:"{s} 額度用完，{t} 後再試",
-  scr_translating:"正在翻譯「{t}」", scr_glossary:"正在整理「{t}」的人名和稱謂", scr_waiting:"「{t}」在等其他翻譯完成",
-  scr_transcribing:"正在辨識「{t}」的{l}語音", scr_detect:"正在偵測「{t}」的語言", scr_nightly:"補字幕排程：{t}",
-  scr_progress:"{d} / {n} 行", scr_eta:"{n} 分鐘音訊，預估 {m} 分鐘",
-  asr:"語音辨識", translate:"翻譯", nightly:"每晚補字幕",
-  ready:"可用", unavailable:"不可用", then:"額度用完時依序改用：", not_configured:"未設定（選用）", cooling:"額度用完，{t} 再試",
-  paused:"已暫停", running_now:"執行中", disabled:"已關閉", scheduled:"下次 {t}",
-  due:"{q} 部到期，{w} 部在等待", run_now:"立即執行", pause:"暫停", resume:"繼續", run_none:"沒有到期的項目",
-  recent:"最近工作", see_all:"全部紀錄",
-  // queue
-  rules:"缺{lang}超過 {d} 天的項目，每天 {t} 自動處理，每次最多 {n} 部（先給人工字幕機會）。「立即處理」會跳過等待、插隊，不佔每次的名額。",
-  st_waiting:"{d} 起處理", st_eligible:"下次排程處理", st_forced:"排隊中", st_skipped:"已略過", st_processing:"處理中",
-  grp_eps:"{n} 集", grp_all_now:"全部立即處理", grp_skip:"全部略過",
-  process_now:"立即處理", skip:"略過", unskip:"取消略過",
-  nothing_missing:"沒有缺字幕的項目。", last_run:"上次執行", last_run_ago:"上次執行：{t}", never:"還沒執行過。",
-  last_empty:"沒有到期的項目，這次沒有處理任何東西。", missing_langs:"缺{l}",
-  lang_ph:"輸入語言名稱或代碼…", lang_none:"找不到符合的語言", lang_off:"Bazarr 未啟用", lang_unknown:"Bazarr 不支援", lang_whisper:"Whisper 可辨識",
-  not_in_bazarr:"Bazarr 沒有啟用{l}：要先在 Bazarr 的「Languages」加入，並放進影片的語言設定檔，排程才找得到缺這些語言的項目。",
-  out_partial:"部分完成",
-  out_done:"完成", out_failed:"失敗", out_skipped:"略過", out_stopped:"中止", out_error:"錯誤",
-  confirm_skip:"略過「{t}」？之後不會自動處理，可以再取消略過。", confirm_skip_n:"略過這 {n} 部？之後不會自動處理，可以再取消略過。",
-  // history
-  all_history:"全部紀錄", f_all:"翻譯與辨識", f_tr:"翻譯", f_asr:"語音辨識", f_det:"偵測語言",
-  kind_transcribe:"語音辨識", kind_translate:"翻譯", "kind_detect-language":"偵測語言",
-  stage_queued:"排隊中", "stage_waiting for a slot":"等待其他翻譯完成", stage_glossary:"建立名詞對照表", stage_translating:"翻譯中", stage_transcribing:"辨識中",
-  lines:"{n} 行", audio_min:"{n} 分鐘音訊", speed:"{x} 倍速", cues:"{n} 句", calls:"呼叫 {n} 次", retries:"重試 {n} 次",
-  detected:"偵測為{l}", failed:"失敗", running:"進行中", took:"花 {t}", empty:"還沒有紀錄。",
-  // update
-  upd_new:"有新版本 {v}", upd_current:"目前 v{v}", upd_btn:"更新到 {v}", upd_notes:"更新內容", upd_manual:"無法一鍵更新：",
-  upd_confirm:"更新到 {v}？服務會重啟約半分鐘；新版本起不來會自動退回原版本。", upd_running:"正在更新到 {v}：{m}", upd_failed:"更新失敗：", upd_done:"已更新到 {v}",
-  // settings
-  settings_note:"這裡的設定直接寫回 <code>{p}</code>，檔案裡的註解和其他設定都會保留。也可以直接改檔案（存檔自動生效）；這頁開著時檔案被改過，儲存會被擋下並重新載入，不會蓋掉。伺服器位址、API key 位置只能改檔案。",
-  unsaved:"{n} 項未儲存", save:"儲存", revert:"還原", saved:"已儲存 {n} 項，立即生效", nochange:"沒有變更",
-  conflict:"設定檔剛被其他地方改過，已重新載入最新內容，請再確認一次後儲存。", reload_models:"重新抓模型清單",
-  default_is:"預設 {v}", reset:"還原預設", add_step:"新增一層", remove:"移除", up:"上移", down:"下移", none:"（無）",
-  locked:"由環境變數設定，這裡不能改", advanced:"進階（{n} 項）", on:"開", off:"關",
-  other_engines:"其他引擎（切換翻譯引擎或在額度備援用到時才需要）",
-  g_translate:"翻譯", g_fallback:"額度備援", g_nightly:"每晚補字幕", g_asr:"語音辨識（Whisper）", g_update:"更新",
-  config_error:"設定檔有錯，正在使用上一份可用設定：", plan_error:"讀取 Bazarr 失敗：", offline:"連不上服務",
-  f:{
-   "translate.engine":["翻譯引擎","agy＝Antigravity（Gemini 訂閱）、claude＝Claude Code、codex＝ChatGPT Codex、openai＝任何 OpenAI 相容 API（DeepSeek、Gemini API…）"],
-   "translate.engines.agy.model":["agy 模型","完整名稱或 glob（gemini-[0-9]*-hydrogen 會自動用最新版）。glob 要限定數字，不然會配到 orchestrator 這種慢模型"],
-   "translate.engines.agy.effort":["agy 思考程度","實測一集 590 句：hydrogen/medium 199 秒、品質最好；hydrogen/low 106 秒、品質接近；neon/low 228 秒"],
-   "translate.engines.claude.model":["claude 模型","sonnet、opus、haiku 會自動跟到最新版"],
-   "translate.engines.claude.effort":["claude 思考程度",""],
-   "translate.engines.codex.model":["codex 模型",""],
-   "translate.engines.codex.effort":["codex 思考程度",""],
-   "translate.engines.openai.base_url":["OpenAI 相容 API 網址","例如 https://api.deepseek.com/v1"],
-   "translate.engines.openai.api_key_env":["API key 環境變數名稱","只填變數名稱，key 本身不會存在設定檔"],
-   "translate.engines.openai.model":["OpenAI 相容 API 模型",""],
-   "translate.engines.openai.effort":["OpenAI 相容 API 思考程度","模型不支援時自動忽略"],
-   "translate.batch_size":["每批句數","建議 60–100。調大比較快，但模型會把跨行的句子重新排版，字幕會提早或延後出現，而且檢查抓不到"],
-   "translate.context_lines":["附帶前文句數","每批附上前面幾句當參考（不翻譯）"],
-   "translate.retries":["每批重試次數","失敗超過次數就把這批拆成兩半再試"],
-   "translate.glossary":["名詞對照表","先掃整份字幕整理人名、稱謂，讓每批譯名一致"],
-   "translate.full_context":["每批附整份原文","稱呼略好、速度不變，但用量是 5 倍（影集）到 10–20 倍（電影）"],
-   "translate.timeout":["單次呼叫逾時（秒）",""],
-   "translate.quota_fallback.enabled":["啟用額度備援","主要模型額度用完或被限流時，依序改用下面幾層"],
-   "translate.quota_fallback.cooldown_minutes":["用完後冷卻（分鐘）","某一層用完後多久不再嘗試"],
-   "translate.quota_fallback.chain":["備援順序","由上往下嘗試。Gemini API 免費額度需要 key 檔（base_url、api_key_file 只能在設定檔設定）"],
-   "auto.enabled":["啟用每晚補字幕",""],
-   "auto.time":["每天執行時間","24 小時制，例如 03:00"],
-   "auto.wait_days":["等待天數","缺字幕超過幾天才自動處理，先給人工字幕機會（從服務第一次看到起算）"],
-   "auto.max_per_run":["每次最多處理","每部可能要用到幾分鐘 GPU 加上翻譯"],
-   "auto.target_language":["要補的字幕語言","可以選多個；同一部片缺幾個就補幾個，語音辨識只跑一次"],
-   "auto.source_priority":["翻譯來源優先順序","有多種字幕時先用前面的。拖曳可以調整順序"],
-   "auto.skip_source_languages":["不拿來翻譯的語言","例如簡體中文：已經交給其他工具（像 OpenCC）轉繁中時加在這裡"],
-   "auto.transcribe":["沒字幕時先語音辨識","沒有任何字幕時，先叫 Bazarr 下載 Whisper 辨識結果再翻譯"],
-   "auto.transcribe_timeout":["語音辨識等待上限（秒）",""],
-   "auto.translate_timeout":["翻譯等待上限（秒）",""],
-   "auto.bazarr.url":["Bazarr 網址",""],
-   "update.check":["自動檢查新版本","每 12 小時看一次 GitHub 上的正式版本，不會自動安裝"],
-   "asr.engine":["Whisper 引擎","auto：有裝 whisper.cpp（whisper-cli）就用它，支援 Mac、NVIDIA、AMD、Intel GPU 和 CPU；沒有的話用 faster-whisper（NVIDIA GPU 或 CPU）"],
-   "asr.model":["Whisper 模型","auto＝large-v3-turbo（依引擎自動換成對應格式）"],
-   "asr.device":["faster-whisper 裝置","auto：有 NVIDIA GPU 就用 cuda，否則 cpu"],
-   "asr.bin":["whisper.cpp 執行檔","whisper-cli 的名稱或完整路徑"],
-   "asr.hallucination_silence_threshold":["略過靜音（秒）","超過這麼長的靜音不辨識，避免 Whisper 亂補字"],
-   "asr.segment.max_chars":["中日韓每句字數上限",""],
-   "asr.segment.line_chars":["中日韓每行字數","超過就換成兩行"],
-   "asr.segment.latin_max_chars":["英文等每句字數上限",""],
-   "asr.segment.latin_line_chars":["英文等每行字數",""],
-   "asr.segment.max_duration":["每句最長秒數",""]
+const I18N = /*@I18N@*/{};  // filled in by the server from i18n/*.json
+function pickLang() {
+  const saved = localStorage.getItem("lang");
+  if (saved === "zh") return "zh-Hant";  // older versions stored "zh"
+  if (saved && I18N[saved]) return saved;
+  for (const n of navigator.languages || [navigator.language || "en"]) {
+    const l = n.toLowerCase();
+    if (l.startsWith("zh")) return /hant|-tw|-hk|-mo/.test(l) ? "zh-Hant" : "zh-Hans";
+    if (l.startsWith("pt") && I18N["pt-BR"]) return "pt-BR";
+    if (I18N[l.split("-")[0]]) return l.split("-")[0];
   }
- },
- "en": {
-  tab_overview:"Overview", tab_queue:"Gap filler", tab_history:"History", tab_settings:"Settings", tab_setup:"Setup",
-  lane_tr:"Translate", lane_asr:"Transcribe", now_mark:"now", night_mark:"gap filler", next_edge:"next run {t} →",
-  idle_ok:"Nothing running", idle_next:"Next gap-filler run: {t}, {n} item(s) due", idle_next0:"Next gap-filler run: {t}, nothing due yet",
-  idle_paused:"The nightly gap filler is paused", idle_off:"The nightly gap filler is off in the settings", idle_cool:"{s} is out of quota, retrying {t}",
-  scr_translating:"Translating “{t}”", scr_glossary:"Collecting names and terms in “{t}”", scr_waiting:"“{t}” is waiting for another translation",
-  scr_transcribing:"Transcribing {l} audio of “{t}”", scr_detect:"Detecting the language of “{t}”", scr_nightly:"Gap filler: {t}",
-  scr_progress:"{d} / {n} lines", scr_eta:"{n} min of audio, about {m} min",
-  asr:"Transcription", translate:"Translation", nightly:"Nightly gap filler",
-  ready:"ready", unavailable:"unavailable", then:"When out of quota, then:", not_configured:"not set up (optional)", cooling:"out of quota, retry {t}",
-  paused:"Paused", running_now:"Running", disabled:"Off", scheduled:"Next {t}",
-  due:"{q} due, {w} waiting", run_now:"Run now", pause:"Pause", resume:"Resume", run_none:"Nothing is due",
-  recent:"Recent jobs", see_all:"All jobs",
-  rules:"Items missing {lang} for more than {d} days are processed daily at {t}, at most {n} per run (human subtitles get a chance first). “Process now” skips the wait, jumps the queue and doesn't count against the limit.",
-  st_waiting:"from {d}", st_eligible:"next run", st_forced:"queued", st_skipped:"skipped", st_processing:"processing",
-  grp_eps:"{n} episodes", grp_all_now:"Process all now", grp_skip:"Skip all",
-  process_now:"Process now", skip:"Skip", unskip:"Unskip",
-  nothing_missing:"Nothing is missing.", last_run:"Last run", last_run_ago:"Last run: {t}", never:"Never run yet.",
-  last_empty:"Nothing was due, so nothing was processed.", missing_langs:"missing {l}",
-  lang_ph:"Type a language name or code…", lang_none:"No matching language", lang_off:"not enabled in Bazarr", lang_unknown:"Bazarr doesn't have it", lang_whisper:"Whisper can transcribe",
-  not_in_bazarr:"{l} isn't enabled in Bazarr: add it under Bazarr's Languages and to the items' language profile, or the gap filler won't find anything missing it.",
-  out_partial:"partly done",
-  out_done:"done", out_failed:"failed", out_skipped:"skipped", out_stopped:"stopped", out_error:"error",
-  confirm_skip:"Skip “{t}”? It won't be processed automatically until unskipped.", confirm_skip_n:"Skip these {n} items? They won't be processed automatically until unskipped.",
-  all_history:"All jobs", f_all:"Translate & transcribe", f_tr:"Translate", f_asr:"Transcribe", f_det:"Detect language",
-  kind_transcribe:"Transcribe", kind_translate:"Translate", "kind_detect-language":"Detect language",
-  stage_queued:"queued", "stage_waiting for a slot":"waiting for another translation", stage_glossary:"building glossary", stage_translating:"translating", stage_transcribing:"transcribing",
-  lines:"{n} lines", audio_min:"{n} min audio", speed:"{x}× realtime", cues:"{n} cues", calls:"{n} calls", retries:"{n} retries",
-  detected:"detected {l}", failed:"failed", running:"running", took:"took {t}", empty:"No jobs yet.",
-  upd_new:"New version {v}", upd_current:"you have v{v}", upd_btn:"Update to {v}", upd_notes:"What's new", upd_manual:"Can't update from here:",
-  upd_confirm:"Update to {v}? The service restarts for about half a minute; if the new version doesn't start, it rolls back.", upd_running:"Updating to {v}: {m}", upd_failed:"Update failed:", upd_done:"Updated to {v}",
-  settings_note:"Settings are written back into <code>{p}</code>, keeping its comments and every other key. You can also edit that file directly (saves apply automatically); if it changes while this page is open, saving is refused and the page reloads instead of overwriting. Server address and API key locations are file-only.",
-  unsaved:"{n} unsaved change(s)", save:"Save", revert:"Revert", saved:"Saved {n} change(s), live now", nochange:"No changes",
-  conflict:"The config file was just changed elsewhere; reloaded the latest version. Review and save again.", reload_models:"Refresh model list",
-  default_is:"default {v}", reset:"reset", add_step:"Add step", remove:"Remove", up:"Up", down:"Down", none:"(none)",
-  locked:"set by an environment variable", advanced:"Advanced ({n})", on:"on", off:"off",
-  other_engines:"Other engines (only used when selected above or in the fallback chain)",
-  g_translate:"Translation", g_fallback:"Quota fallback", g_nightly:"Nightly gap filler", g_asr:"Transcription (Whisper)", g_update:"Updates",
-  config_error:"Config file error, using the last good config: ", plan_error:"Could not read Bazarr: ", offline:"service unreachable",
-  f:{"auto.target_language":["Subtitle languages to fill in","Pick one or more; each item gets every missing one, transcribing at most once"],
-     "auto.source_priority":["Source language priority","When several subtitles exist, the first one wins. Drag to reorder"],
-     "auto.skip_source_languages":["Never translate from","e.g. Simplified Chinese, when another tool (OpenCC) already converts it"], "auto.time":["Daily run time","24-hour clock, e.g. 03:00"], "auto.enabled":["Enable the nightly gap filler",""]}
- }
-};
-let lang = localStorage.getItem("lang") || (navigator.language.startsWith("zh") ? "zh" : "en");
-const T = (k, v={}) => { let s = (I18N[lang][k] ?? I18N.zh[k] ?? k); for (const [a,b] of Object.entries(v)) s = s.replaceAll(`{${a}}`, b); return s; };
-const FL = p => (I18N[lang].f[p] || (lang === "zh" ? I18N.zh.f[p] : null) || [p.split(".").slice(1).join(" ").replaceAll("_", " "), ""]);
+  return "en";
+}
+let lang = pickLang();
+const D = () => I18N[lang] || I18N.en;
+const fill = (s, v) => { if (typeof s === "string") for (const [a,b] of Object.entries(v)) s = s.replaceAll(`{${a}}`, b); return s; };
+const T = (k, v={}) => fill(D().ui[k] ?? I18N.en.ui[k] ?? k, v);
+const FL = p => { const a = D().ui.f?.[p], b = I18N.en.ui.f?.[p];
+  return a ? [a[0] || b?.[0], a[1] || b?.[1] || ""] : b || [p.split(".").slice(1).join(" ").replaceAll("_", " "), ""]; };
+const LOC = () => D()._meta.locale;
+const SEP = k => T("sep_" + k);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const $ = s => document.querySelector(s);
 const nowS = () => Date.now() / 1000;
-const zh = () => lang === "zh";
 function agoText(t) {
   if (!t) return ""; const s = Math.max(0, Math.round(nowS() - t));
-  if (zh()) return s < 60 ? "剛剛" : s < 3600 ? `${Math.round(s/60)} 分鐘前` : s < 86400 ? `${Math.round(s/3600)} 小時前` : `${Math.round(s/86400)} 天前`;
-  return s < 60 ? "just now" : s < 3600 ? `${Math.round(s/60)} min ago` : s < 86400 ? `${Math.round(s/3600)} h ago` : `${Math.round(s/86400)} d ago`;
+  return s < 60 ? T("ago_now") : s < 3600 ? T("ago_min", {n: Math.round(s/60)}) : s < 86400 ? T("ago_h", {n: Math.round(s/3600)}) : T("ago_d", {n: Math.round(s/86400)});
 }
 function dur(s) {
-  if (zh()) return s < 90 ? `${Math.round(s)} 秒` : s < 5400 ? `${Math.round(s/60)} 分` : `${(s/3600).toFixed(1)} 小時`;
-  return s < 90 ? `${Math.round(s)} s` : s < 5400 ? `${Math.round(s/60)} min` : `${(s/3600).toFixed(1)} h`;
+  return s < 90 ? T("dur_s", {n: Math.round(s)}) : s < 5400 ? T("dur_min", {n: Math.round(s/60)})
+    : T("dur_h", {n: (s/3600).toLocaleString(LOC(), {minimumFractionDigits: 1, maximumFractionDigits: 1})});
 }
 const pad = n => String(n).padStart(2, "0");
 const hm = d => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 function dayText(d) {
   const today = new Date(); today.setHours(0,0,0,0);
   const diff = Math.round((new Date(d).setHours(0,0,0,0) - today) / 86400000);
-  if (diff === 0) return zh() ? "今天" : "today";
-  if (diff === 1) return zh() ? "明天" : "tomorrow";
-  return d.toLocaleDateString(zh() ? "zh-TW" : "en", {month: "numeric", day: "numeric", weekday: "short"});
+  if (diff === 0) return T("today");
+  if (diff === 1) return T("tomorrow");
+  return d.toLocaleDateString(LOC(), {month: "numeric", day: "numeric", weekday: "short"});
 }
 const whenText = d => `${dayText(d)} ${hm(d)}`;
 const parseLocal = s => { const [a, b] = s.split(" "); const [y, m, d] = a.split("-").map(Number); const [h, mi] = b.split(":").map(Number); return new Date(y, m - 1, d, h, mi); };
-const LANG = {zt:"繁中", "zh-TW":"繁中", zh:"簡中", "zh-CN":"簡中", en:"英文", ja:"日文", ko:"韓文", fr:"法文", de:"德文", es:"西文", th:"泰文", vi:"越南文"};
 let LCAT = null;  // [{code, en, zh, whisper, enabled}] from /api/languages
 const LBY = c => LCAT && LCAT.find(l => l.code === c);
-const langFull = c => { const l = LBY(c); return l ? (zh() && l.zh ? l.zh : l.en) : (zh() && LANG[c]) || c; };
-const langName = c => zh() ? (LANG[c] || langFull(c)) : (LBY(c)?.en || c);
-const langList = cs => (Array.isArray(cs) ? cs : [cs]).map(langName).join(zh() ? "、" : ", ");
+// Bazarr codes -> BCP 47, for the browser's own language names (Intl.DisplayNames)
+const BCP = {zt: "zh-Hant", "zh-TW": "zh-Hant", zh: "zh-Hans", "zh-CN": "zh-Hans", pb: "pt-BR", ea: "es-419", jw: "jv"};
+let DN = null;
+function intlName(c) {
+  try {
+    if (!DN || DN.loc !== LOC()) { DN = new Intl.DisplayNames([LOC()], {type: "language"}); DN.loc = LOC(); }
+    const tag = BCP[c] || c, n = DN.of(tag);
+    return n && n.toLowerCase() !== tag.toLowerCase() ? n : null;  // lower case mid-sentence in fr/es/pt
+  } catch (e) { return null; }
+}
+// full name in the UI language: our curated names for English / Traditional Chinese, the browser's for the rest
+const langFull = c => (lang === "en" && LBY(c)?.en) || (lang === "zh-Hant" && LBY(c)?.zh) || intlName(c) || LBY(c)?.en || c;
+const cap = s => s.charAt(0).toLocaleUpperCase(LOC()) + s.slice(1);  // for chips and lists, not sentences
+const langName = c => D().lang_short?.[c] || langFull(c);
+const langList = cs => (Array.isArray(cs) ? cs : [cs]).map(langName).join(SEP("list"));
 async function loadLangs(refresh) {
   if (LCAT && !refresh) return;
   try { LCAT = (await api(`/api/languages${refresh ? "?refresh=true" : ""}`)).languages; } catch (e) {}
@@ -450,12 +351,15 @@ function renderTabs() {
   const tabs = [["overview", T("tab_overview")], ["queue", T("tab_queue") + (q ? `<span class="n">${q}</span>` : "")],
                 ["history", T("tab_history")], ["settings", T("tab_settings")], ["setup", T("tab_setup")]];
   $("#tabs").innerHTML = tabs.map(([k, l]) => `<button class="${k === tab ? "on" : ""}" data-tab="${k}" ${k === tab ? 'aria-current="page"' : ""}>${l}</button>`).join("");
-  $("#lang").textContent = zh() ? "EN" : "中文"; $("#lang").title = zh() ? "English" : "中文";
+  const ls = $("#lang");
+  if (!ls.options.length) ls.innerHTML = Object.entries(I18N).map(([k, d]) => `<option value="${k}" lang="${d._meta.locale}">${esc(d._meta.name)}</option>`).join("");
+  ls.value = lang; ls.setAttribute("aria-label", T("language"));
+  $("#lang-short").textContent = {"zh-Hant": "繁中", "zh-Hans": "简中"}[lang] || lang.split("-")[0].toUpperCase(); document.documentElement.lang = LOC();
 }
 function go(t) { tab = t; location.hash = t; $("#savebar").hidden = true; window.scrollTo(0, 0);
   if (t === "settings") loadSettings(); else if (t === "setup") { W.view = null; loadSetup(); } else { render(); poll(); } }
 $("#tabs").onclick = e => { const b = e.target.closest("button"); if (b) go(b.dataset.tab); };
-$("#lang").onclick = () => { lang = zh() ? "en" : "zh"; localStorage.setItem("lang", lang); render(); if (tab === "settings") renderSettings(); if (tab === "setup") renderSetup(); };
+$("#lang").onchange = e => { lang = e.target.value; localStorage.setItem("lang", lang); render(); if (tab === "settings") renderSettings(); if (tab === "setup") renderSetup(); };
 
 function render() {
   renderTabs();
@@ -483,14 +387,14 @@ function jobSummary(j) {
     if (j.speed) bits.push(T("speed", {x: String(j.speed).replace(/x$/, "")}));
     if (j.cues) bits.push(T("cues", {n: j.cues}));
   } else if (j.language) bits.push(T("detected", {l: langName(j.language)}));
-  return bits.join(zh() ? "，" : ", ");
+  return bits.join(SEP("clause"));
 }
 function jobItem(j) {
   const status = j.status === "failed" ? `<span class="bad">${T("failed")}</span>` : j.status === "running" ? `<span class="warn">${T("running")}</span>` : "";
   return `<div class="item ${j.status === "failed" ? "failed" : ""}">
     <div class="t" title="${esc(j.title)}">${esc(cleanTitle(j.title))}</div>
     <div class="r">${status ? status + " " : ""}${agoText(j.finished || j.started)}</div>
-    <div class="s">${T("kind_" + j.kind)}${zh() ? "：" : ": "}${esc(jobSummary(j))}${j.error ? `<div class="err">${esc(j.error)}</div>` : ""}</div>
+    <div class="s">${T("kind_" + j.kind)}${SEP("colon")}${esc(jobSummary(j))}${j.error ? `<div class="err">${esc(j.error)}</div>` : ""}</div>
     <div class="r">${j.seconds ? T("took", {t: dur(j.seconds)}) : ""}</div></div>`;
 }
 const stepName = s => { const [e, m] = s.split(":"); return `${e} <span class="dim">${esc(m || "")}</span>`; };
@@ -532,7 +436,7 @@ function screen() {
   if (tr) {
     const t = esc(cleanTitle(tr.title));
     meta = tr.stage === "glossary" ? T("scr_glossary", {t}) : tr.stage === "translating" ? T("scr_translating", {t}) : T("scr_waiting", {t});
-    meta += `${zh() ? "，" : ", "}${langName(tr.source)} → ${langName(tr.target)}`;
+    meta += `${SEP("clause")}${langName(tr.source)} → ${langName(tr.target)}`;
     if (tr.sample) { src = esc(tr.sample.src); line = esc(tr.sample.dst); }
     else { line = T("stage_" + tr.stage); idle = true; }
     bar = tr.total && tr.stage === "translating"
@@ -556,7 +460,7 @@ function screen() {
     // idle: the sentence is the subtitle, the detail sits under it
     return `<div class="screen"><div class="meta"></div><div class="cueline idle">${line}</div><div class="src">${src}</div></div>`;
   }
-  if (a.current) meta = (meta ? meta + (zh() ? "。" : ". ") : "") + T("scr_nightly", {t: esc(cleanTitle(a.current.title))});
+  if (a.current) meta = (meta ? meta + SEP("sentence") : "") + T("scr_nightly", {t: esc(cleanTitle(a.current.title))});
   const fresh = line !== lastCue; lastCue = line;
   return `<div class="screen"><div class="meta">${meta}</div>${src ? `<div class="src">${src}</div>` : ""}
     <div class="cueline ${idle ? "idle" : ""} ${fresh && !idle ? "new" : ""}">${line}</div>${bar}</div>`;
@@ -646,9 +550,8 @@ function planActions(p) {
 function planItem(p, name) {
   const [cls, txt] = stateOf(p);
   return `<div class="item"><div class="t">${esc(name || p.title)}</div><div class="acts">${planActions(p)}</div>
-    <div class="s"><span class="state ${cls}">${txt}</span> <span class="faint">${zh() ? "，" : ", "}${S.auto.target.length > 1 && p.targets ? T("missing_langs", {l: langList(p.targets)}) + (zh() ? "，" : ", ") : ""}${T("missing_for_d", {d: p.age_days})}</span></div></div>`;
+    <div class="s"><span class="state ${cls}">${txt}</span> <span class="faint">${SEP("clause")}${S.auto.target.length > 1 && p.targets ? T("missing_langs", {l: langList(p.targets)}) + SEP("clause") : ""}${T("missing_for_d", {d: p.age_days})}</span></div></div>`;
 }
-I18N.zh.missing_for_d = "已缺 {d} 天"; I18N.en.missing_for_d = "missing {d} days";
 function queue() {
   const a = S.auto, plan = a.plan || [], due = plan.filter(p => p.state === "forced" || p.state === "eligible").length;
   const groups = new Map();
@@ -674,7 +577,7 @@ function queue() {
     return `<details class="group" data-g="${esc(g.key)}"><summary class="item"><div class="t">${esc(g.name)} <span class="dim">${T("grp_eps", {n: ps.length})}</span></div>
         <div class="acts">${keys ? `<button class="b sm" data-act="force-all" data-keys="${esc(keys)}">${T("grp_all_now")}</button>` : ""}
           ${live.length ? `<button class="b ghost sm" data-act="skip-all" data-keys="${esc(live.map(p => p.key).join(" "))}">${T("grp_skip")}</button>` : ""}</div>
-        <div class="s">${parts.join(zh() ? "，" : ", ")}</div></summary>
+        <div class="s">${parts.join(SEP("clause"))}</div></summary>
       <div class="sub">${g.items.map(x => planItem(x.p, x.ep)).join("")}</div></details>`;
   }).join("") || (a.plan_error ? `<div class="item"><div class="err">${T("plan_error")}${esc(a.plan_error)}</div></div>`
                                 : `<div class="item"><div class="s">${T("nothing_missing")}</div></div>`);
@@ -902,26 +805,26 @@ function chipsHtml(id) {
   const chips = s.values.map((c, i) => {
     const warn = s.kind === "target" && LBY(c)?.enabled === false;
     return `<span class="lchip ${warn ? "warn" : ""}" ${s.ordered ? 'draggable="true"' : ""} data-i="${i}">${s.ordered ? `<span class="ord">${i + 1}</span>` : ""}`
-      + `${esc(langFull(c))}<span class="code">${esc(c)}</span><button type="button" class="x" data-chip-del="${i}" aria-label="${T("remove")} ${esc(langFull(c))}">×</button></span>`;
+      + `${esc(cap(langFull(c)))}<span class="code">${esc(c)}</span><button type="button" class="x" data-chip-del="${i}" aria-label="${T("remove")} ${esc(langFull(c))}">×</button></span>`;
   }).join("");
   const off = s.kind === "target" ? s.values.filter(c => LBY(c)?.enabled === false) : [];
   return `<div class="lchips ${s.dirty ? "dirty" : ""}" data-chips="${esc(id)}">${chips}`
     + `<input type="text" class="lchip-in" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sg-${esc(id)}" placeholder="${s.values.length ? "" : T("lang_ph")}" autocomplete="off" spellcheck="false">`
     + `<ul class="sugg" id="sg-${esc(id)}" role="listbox" hidden></ul></div>`
-    + (off.length ? `<div class="hint warn" style="margin-top:6px">${esc(T("not_in_bazarr", {l: off.map(langFull).join(zh() ? "、" : ", ")}))}</div>` : "");
+    + (off.length ? `<div class="hint warn" style="margin-top:6px">${esc(T("not_in_bazarr", {l: off.map(langFull).join(SEP("list"))}))}</div>` : "");
 }
 function chipMatches(id) {
   const s = CH[id], q = (s.q || "").trim().toLowerCase();
   let list = (LCAT || []).filter(l => !s.values.includes(l.code));
-  const score = l => {
-    if (!q) return (l.enabled ? 0 : 2) + (l.whisper ? 0 : 1);
-    const en = l.en.toLowerCase(), z = l.zh || "";
-    return l.code === q ? 0 : l.code.startsWith(q) ? 1 : en.startsWith(q) || z.startsWith(q) ? 2 : 3 + (l.enabled ? 0 : 1);
-  };
-  // code or the start of an English word ("bra" -> Portuguese (Brazil)), or anywhere in the Chinese name
-  const words = l => l.en.toLowerCase().split(/[\s()\-,]+/);
-  if (q) list = list.filter(l => l.code.startsWith(q) || words(l).some(w => w.startsWith(q)) || (l.zh || "").includes(q));
-  return list.sort((a, b) => score(a) - score(b) || (a.zh || a.en).localeCompare(b.zh || b.en)).slice(0, 8);
+  // match the code, the start of a word in the English or UI-language name ("bra" -> Portuguese (Brazil)),
+  // or anywhere in the name for scripts without spaces (Chinese)
+  const words = n => n.toLowerCase().split(/[\s()\-,]+/);
+  const names = l => [l.en, langFull(l.code), l.zh || ""];
+  const hit = l => /[^\x00-\x7f]/.test(q) ? names(l).some(n => n.toLowerCase().includes(q)) : names(l).some(n => words(n).some(w => w.startsWith(q)));
+  const score = l => !q ? (l.enabled ? 0 : 2) + (l.whisper ? 0 : 1)
+    : l.code === q ? 0 : l.code.startsWith(q) ? 1 : names(l).some(n => n.toLowerCase().startsWith(q)) ? 2 : 3 + (l.enabled ? 0 : 1);
+  if (q) list = list.filter(l => l.code.startsWith(q) || hit(l));
+  return list.sort((a, b) => score(a) - score(b) || langFull(a.code).localeCompare(langFull(b.code), LOC())).slice(0, 8);
 }
 function renderSugg(id) {
   const s = CH[id], ul = document.getElementById("sg-" + id), inp = ul?.parentElement.querySelector(".lchip-in");
@@ -932,8 +835,8 @@ function renderSugg(id) {
     const tag = s.kind === "target" && l.known === false ? `<span class="tag warn">${T("lang_unknown")}</span>`
       : s.kind === "target" && l.enabled === false ? `<span class="tag warn">${T("lang_off")}</span>`
       : s.kind === "source" && l.whisper ? `<span class="tag">${T("lang_whisper")}</span>` : "";
-    return `<li role="option" id="sg-${esc(id)}-${i}" data-code="${esc(l.code)}" class="${i === s.act ? "act" : ""}" aria-selected="${i === s.act}">${esc(zh() && l.zh ? l.zh : l.en)}`
-      + `${zh() && l.zh ? ` <span class="code">${esc(l.en)}</span>` : ""}<span class="code">${esc(l.code)}</span>${tag}</li>`;
+    return `<li role="option" id="sg-${esc(id)}-${i}" data-code="${esc(l.code)}" class="${i === s.act ? "act" : ""}" aria-selected="${i === s.act}">${esc(cap(langFull(l.code)))}`
+      + `${langFull(l.code) !== l.en ? ` <span class="code">${esc(l.en)}</span>` : ""}<span class="code">${esc(l.code)}</span>${tag}</li>`;
   }).join("") || `<li class="none" aria-disabled="true">${T("lang_none")}</li>`;
   ul.hidden = false; inp.setAttribute("aria-expanded", "true");
   inp.setAttribute("aria-activedescendant", m.length ? `sg-${id}-${s.act}` : "");
@@ -988,65 +891,7 @@ document.addEventListener("drop", e => { const c = e.target.closest?.(".lchip[dr
 document.addEventListener("dragend", () => { dragFrom = null; document.querySelectorAll(".lchip.over").forEach(x => x.classList.remove("over")); });
 
 // ---------------- setup wizard ----------------
-const WT = {
- zh: {
-  intro:"四個步驟把服務接上 Bazarr。隨時可以回來重跑，已設定的項目會沿用。",
-  sum_title:"目前的設定", sum_hint:"這台已經設定過。要改哪一步就按「修改」，或從第 1 步重跑一次。", edit:"修改", rerun:"從第 1 步重跑",
-  sum1:"Bazarr：{u}", sum1_no:"還沒設定 Bazarr", sum2:"{e}，{m} 模型{s}", sum2_dl:"已下載", sum2_no:"還不能用：{d}",
-  sum3:"{e}（{m}）", sum3_no:"{e} 還不能用：{d}", sum4:"每晚 {t} 補{l}字幕", sum4_off:"每晚補字幕已關閉",
-  s1:"連線到 Bazarr", s2:"語音辨識", s3:"翻譯引擎", s4:"讓 Bazarr 使用本服務",
-  bz_url:"Bazarr 網址", bz_key:"API key", bz_key_ph_has:"已設定（留空沿用）", bz_key_ph:"Bazarr → Settings → General → Security → API Key",
-  test:"測試", next:"下一步", back:"上一步", save_next:"儲存，下一步", skip:"略過",
-  bz_ok:"已連上 Bazarr {v}", in_container:"Bazarr 跑在容器裡", native:"Bazarr 原生執行",
-  w_engine:"引擎", w_ready:"可用", w_missing:"還沒安裝", w_model:"模型", w_present:"已下載（{s}）", w_absent:"還沒下載",
-  w_download:"下載模型（約 1.6 GB）", w_downloading:"下載中 {p}", w_probe:"試跑", w_probe_ok:"可以用：{b}{d}，載入 {s} 秒",
-  w_cpu:"目前用 CPU 跑，速度會慢很多。有 GPU 的話，請安裝支援該 GPU 的 whisper.cpp。",
-  w_hf:"第一次使用時自動從 Hugging Face 下載", recheck:"重新檢查",
-  w_install_mac:"安裝 whisper.cpp（Metal 版）：", w_install_linux:"安裝 whisper.cpp（依顯卡選後端），或改用 faster-whisper（NVIDIA，免編譯）：",
-  e_pick:"選一個翻譯引擎", e_installed:"已安裝", e_not:"沒找到", e_model:"模型", e_effort:"思考程度", e_base:"API 網址", e_key:"API key",
-  e_key_ph_has:"已設定（留空沿用）", e_test:"測試翻譯", e_ok:"{s} 秒，{m}",
-  e_desc:{agy:"Antigravity（Gemini 訂閱）", claude:"Claude Code（Claude 訂閱）", codex:"Codex（ChatGPT 訂閱）", openai:"OpenAI 相容 API（OpenAI、DeepSeek、Gemini API、Ollama…）"},
-  a_url:"Bazarr 連到本服務的網址", a_why_mac:"Bazarr 跑在 Mac 上的容器裡（Docker Desktop、OrbStack），用 host.docker.internal 連回這台 Mac。",
-  a_why_local:"Bazarr 在同一台機器上原生執行。", a_why_env:"由環境變數 BAT_PUBLIC_URL 指定（容器裡通常是本服務的容器名稱）。", a_why_bridge:"Linux 上的容器連不到主機的 127.0.0.1，要走 Docker 橋接網路（預設 172.17.0.1）。",
-  a_why_remote:"Bazarr 在另一台機器上，要用這台在同一個網路上的 IP。",
-  a_public:"連到 Bazarr 走的是公網 IP，不建議讓本服務聽在公網上。請改用區網、VPN 或 Tailscale 位址，或把兩個服務放在同一台機器。",
-  a_bind:"本服務目前只聽 127.0.0.1，Bazarr 連不進來。按下面的按鈕改聽 {h}，會自動產生 token（Bazarr 翻譯時會帶上），然後重啟服務。",
-  a_bind_btn:"改聽 {h} 並重啟", a_restarting:"重啟中…", a_restarted:"已重啟",
-  a_whisper:"啟用 Bazarr 的 Whisper 字幕來源（找不到字幕時語音辨識）", a_translator:"Bazarr 的翻譯器改用本服務",
-  a_target:"要補的字幕語言（可多選）", a_nightly:"每晚自動補字幕", a_time:"時間",
-  a_apply:"套用到 Bazarr，完成", a_done:"設定完成", a_changes:"Bazarr 上改了：", a_go:"前往總覽",
-  need_step1:"請先完成第 1 步",
- },
- en: {
-  intro:"Four steps to hook this service up to Bazarr. Run it again any time; what's already set is kept.",
-  sum_title:"Current setup", sum_hint:"This machine is already set up. Edit one step, or run all four again.", edit:"Edit", rerun:"Run setup again",
-  sum1:"Bazarr: {u}", sum1_no:"Bazarr isn't set up", sum2:"{e}, {m} model{s}", sum2_dl:" downloaded", sum2_no:"not ready: {d}",
-  sum3:"{e} ({m})", sum3_no:"{e} not ready: {d}", sum4:"Fills {l} subtitles every night at {t}", sum4_off:"Nightly gap filler is off",
-  s1:"Connect to Bazarr", s2:"Transcription", s3:"Translation engine", s4:"Point Bazarr at this service",
-  bz_url:"Bazarr URL", bz_key:"API key", bz_key_ph_has:"saved (leave empty to keep)", bz_key_ph:"Bazarr → Settings → General → Security → API Key",
-  test:"Test", next:"Next", back:"Back", save_next:"Save and continue", skip:"Skip",
-  bz_ok:"Connected to Bazarr {v}", in_container:"Bazarr runs in a container", native:"Bazarr runs natively",
-  w_engine:"Engine", w_ready:"ready", w_missing:"not installed", w_model:"Model", w_present:"downloaded ({s})", w_absent:"not downloaded",
-  w_download:"Download model (~1.6 GB)", w_downloading:"Downloading {p}", w_probe:"Test run", w_probe_ok:"Works: {b}{d}, loaded in {s}s",
-  w_cpu:"Running on the CPU, which is much slower. If you have a GPU, install a whisper.cpp built for it.",
-  w_hf:"downloads from Hugging Face on first use", recheck:"Check again",
-  w_install_mac:"Install whisper.cpp (Metal):", w_install_linux:"Install whisper.cpp built for your GPU, or use faster-whisper (NVIDIA, no compiling):",
-  e_pick:"Pick a translation engine", e_installed:"installed", e_not:"not found", e_model:"Model", e_effort:"Effort", e_base:"API URL", e_key:"API key",
-  e_key_ph_has:"saved (leave empty to keep)", e_test:"Test translation", e_ok:"{s}s, {m}",
-  e_desc:{agy:"Antigravity (Gemini subscription)", claude:"Claude Code (Claude subscription)", codex:"Codex (ChatGPT subscription)", openai:"OpenAI-compatible API (OpenAI, DeepSeek, Gemini API, Ollama…)"},
-  a_url:"URL Bazarr uses to reach this service", a_why_mac:"Bazarr runs in a container on this Mac (Docker Desktop / OrbStack), which reaches the Mac as host.docker.internal.",
-  a_why_local:"Bazarr runs natively on this machine.", a_why_env:"Set by BAT_PUBLIC_URL (in Docker, usually this container's name).", a_why_bridge:"On Linux, containers can't reach the host's 127.0.0.1; they go through the Docker bridge (172.17.0.1 by default).",
-  a_why_remote:"Bazarr runs on another machine, so it needs this machine's address on their shared network.",
-  a_public:"The route to Bazarr goes over a public IP. Don't expose this service there: use a LAN, VPN or Tailscale address, or run both on one machine.",
-  a_bind:"This service only listens on 127.0.0.1, so Bazarr can't get in. The button below makes it listen on {h}, creates a token (Bazarr sends it with translations) and restarts the service.",
-  a_bind_btn:"Listen on {h} and restart", a_restarting:"Restarting…", a_restarted:"Restarted",
-  a_whisper:"Enable Bazarr's Whisper provider (transcribe when no subtitle exists)", a_translator:"Use this service as Bazarr's translator",
-  a_target:"Subtitle languages to fill in", a_nightly:"Fill missing subtitles every night", a_time:"at",
-  a_apply:"Apply to Bazarr and finish", a_done:"All set", a_changes:"Changed in Bazarr:", a_go:"Go to overview",
-  need_step1:"Finish step 1 first",
- }
-};
-const wt = (k, v={}) => { let s = WT[lang][k] ?? WT.zh[k] ?? k; if (typeof s === "string") for (const [a,b] of Object.entries(v)) s = s.replaceAll(`{${a}}`, b); return s; };
+const wt = (k, v={}) => fill(D().setup[k] ?? I18N.en.setup[k] ?? k, v);
 let W = {st: null, step: 1, view: null, bz: null, msg: {}, eng: null, ov: {}, done: null, busy: false, dlTimer: null};
 const mb = n => n == null ? "" : n > 1e9 ? (n / 1e9).toFixed(2) + " GB" : Math.round(n / 1e6) + " MB";
 
@@ -1073,7 +918,7 @@ function stepStatus() {
   const st = W.st, w = st.whisper, e = st.translate.engines[st.translate.engine] || {};
   return {
     1: st.bazarr.has_key ? [true, wt("sum1", {u: esc(st.bazarr.url)})] : [false, wt("sum1_no")],
-    2: w.available && w.model?.present !== false ? [true, wt("sum2", {e: esc(w.engine), m: esc(w.model?.name || ""), s: w.model?.present ? (zh() ? "，已下載" : wt("sum2_dl")) : ""})]
+    2: w.available && w.model?.present !== false ? [true, wt("sum2", {e: esc(w.engine), m: esc(w.model?.name || ""), s: w.model?.present ? wt("sum2_dl") : ""})]
        : [false, wt("sum2_no", {d: esc(w.detail || wt("w_absent"))})],
     3: e.available ? [true, wt("sum3", {e: esc(st.translate.engine), m: esc(e.model || "")})] : [false, wt("sum3_no", {e: esc(st.translate.engine), d: esc(e.detail)})],
     4: [!st.needed, st.auto.enabled ? wt("sum4", {t: esc(st.auto.time), l: langList(st.auto.target_language)}) : wt("sum4_off")],
@@ -1190,7 +1035,7 @@ $("#main").addEventListener("click", async e => {
   if (a === "bz-test" || a === "bz-save") {
     W.ov.bzurl = g("w-bzurl").value.trim();
     const r = await wpost(a === "bz-test" ? "bazarr-test" : "bazarr-save", {url: W.ov.bzurl, api_key: g("w-bzkey").value});
-    W.msg.bz = r.ok ? {ok: true, html: wt("bz_ok", {v: esc(r.version)}) + (zh() ? "，" : ", ") + wt(r.container ? "in_container" : "native")} : r;
+    W.msg.bz = r.ok ? {ok: true, html: wt("bz_ok", {v: esc(r.version)}) + SEP("clause") + wt(r.container ? "in_container" : "native")} : r;
     if (r.ok) { W.bz = r; if (a === "bz-save") { W.st = await api("/api/setup"); W.step = 2; } }
   } else if (a === "recheck") { W.st = await api("/api/setup");
   } else if (a === "dl") {
@@ -1200,7 +1045,7 @@ $("#main").addEventListener("click", async e => {
     tick(); return;
   } else if (a === "probe") {
     const r = await wpost("whisper-test");
-    W.msg.probe = r.ok ? {ok: true, html: esc(wt("w_probe_ok", {b: r.backend, d: r.device ? (zh() ? "，" : ", ") + r.device : "", s: r.seconds}))
+    W.msg.probe = r.ok ? {ok: true, html: esc(wt("w_probe_ok", {b: r.backend, d: r.device ? SEP("clause") + r.device : "", s: r.seconds}))
       + (r.backend === "CPU" ? `<div class="warn">${wt("w_cpu")}</div>` : "")} : r;
   } else if (a === "e-test" || a === "e-save") {
     const ov = readStep3(), key = g("w-okey")?.value || "";
@@ -1235,7 +1080,7 @@ $("#main").addEventListener("click", async e => {
     const r = await wpost("bazarr-apply", {url: W.ov.our, whisper: g("w-cw").checked, translator: g("w-ct").checked});
     if (!r.ok) { W.msg.apply = r; renderSetup(); return; }
     const targets = CH["w-target"].values;
-    if (!targets.length) { W.msg.apply = {ok: false, error: zh() ? "至少選一個字幕語言" : "pick at least one subtitle language"}; renderSetup(); return; }
+    if (!targets.length) { W.msg.apply = {ok: false, error: wt("need_target")}; renderSetup(); return; }
     const n = await wpost("nightly", {enabled: g("w-night").checked, time: tm.value, target: targets});
     if (!n.ok) { W.msg.apply = n; renderSetup(); return; }
     await wpost("done"); W.done = r.changes;

@@ -1,0 +1,414 @@
+{
+ "_meta": {
+  "name": "English",
+  "locale": "en"
+ },
+ "ui": {
+  "tab_overview": "Overview",
+  "tab_queue": "Gap filler",
+  "tab_history": "History",
+  "tab_settings": "Settings",
+  "tab_setup": "Setup",
+  "lane_tr": "Translate",
+  "lane_asr": "Transcribe",
+  "now_mark": "now",
+  "night_mark": "gap filler",
+  "next_edge": "next run {t} →",
+  "idle_ok": "Nothing running",
+  "idle_next": "Next gap-filler run: {t}, {n} item(s) due",
+  "idle_next0": "Next gap-filler run: {t}, nothing due yet",
+  "idle_paused": "The nightly gap filler is paused",
+  "idle_off": "The nightly gap filler is off in the settings",
+  "idle_cool": "{s} is out of quota, retrying {t}",
+  "scr_translating": "Translating “{t}”",
+  "scr_glossary": "Collecting names and terms in “{t}”",
+  "scr_waiting": "“{t}” is waiting for another translation",
+  "scr_transcribing": "Transcribing {l} audio of “{t}”",
+  "scr_detect": "Detecting the language of “{t}”",
+  "scr_nightly": "Gap filler: {t}",
+  "scr_progress": "{d} / {n} lines",
+  "scr_eta": "{n} min of audio, about {m} min",
+  "asr": "Transcription",
+  "translate": "Translation",
+  "nightly": "Nightly gap filler",
+  "ready": "ready",
+  "unavailable": "unavailable",
+  "then": "When out of quota, then:",
+  "not_configured": "not set up (optional)",
+  "cooling": "out of quota, retry {t}",
+  "paused": "Paused",
+  "running_now": "Running",
+  "disabled": "Off",
+  "scheduled": "Next {t}",
+  "due": "{q} due, {w} waiting",
+  "run_now": "Run now",
+  "pause": "Pause",
+  "resume": "Resume",
+  "run_none": "Nothing is due",
+  "recent": "Recent jobs",
+  "see_all": "All jobs",
+  "rules": "Items missing {lang} for more than {d} days are processed daily at {t}, at most {n} per run (human subtitles get a chance first). “Process now” skips the wait, jumps the queue and doesn't count against the limit.",
+  "st_waiting": "from {d}",
+  "st_eligible": "next run",
+  "st_forced": "queued",
+  "st_skipped": "skipped",
+  "st_processing": "processing",
+  "grp_eps": "{n} episodes",
+  "grp_all_now": "Process all now",
+  "grp_skip": "Skip all",
+  "process_now": "Process now",
+  "skip": "Skip",
+  "unskip": "Unskip",
+  "nothing_missing": "Nothing is missing.",
+  "last_run": "Last run",
+  "last_run_ago": "Last run: {t}",
+  "never": "Never run yet.",
+  "last_empty": "Nothing was due, so nothing was processed.",
+  "missing_langs": "missing {l}",
+  "lang_ph": "Type a language name or code…",
+  "lang_none": "No matching language",
+  "lang_off": "not enabled in Bazarr",
+  "lang_unknown": "Bazarr doesn't have it",
+  "lang_whisper": "Whisper can transcribe",
+  "not_in_bazarr": "{l} isn't enabled in Bazarr: add it under Bazarr's Languages and to the items' language profile, or the gap filler won't find anything missing it.",
+  "out_partial": "partly done",
+  "out_done": "done",
+  "out_failed": "failed",
+  "out_skipped": "skipped",
+  "out_stopped": "stopped",
+  "out_error": "error",
+  "confirm_skip": "Skip “{t}”? It won't be processed automatically until unskipped.",
+  "confirm_skip_n": "Skip these {n} items? They won't be processed automatically until unskipped.",
+  "all_history": "All jobs",
+  "f_all": "Translate & transcribe",
+  "f_tr": "Translate",
+  "f_asr": "Transcribe",
+  "f_det": "Detect language",
+  "kind_transcribe": "Transcribe",
+  "kind_translate": "Translate",
+  "kind_detect-language": "Detect language",
+  "stage_queued": "queued",
+  "stage_waiting for a slot": "waiting for another translation",
+  "stage_glossary": "building glossary",
+  "stage_translating": "translating",
+  "stage_transcribing": "transcribing",
+  "lines": "{n} lines",
+  "audio_min": "{n} min audio",
+  "speed": "{x}× realtime",
+  "cues": "{n} cues",
+  "calls": "{n} calls",
+  "retries": "{n} retries",
+  "detected": "detected {l}",
+  "failed": "failed",
+  "running": "running",
+  "took": "took {t}",
+  "empty": "No jobs yet.",
+  "upd_new": "New version {v}",
+  "upd_current": "you have v{v}",
+  "upd_btn": "Update to {v}",
+  "upd_notes": "What's new",
+  "upd_manual": "Can't update from here:",
+  "upd_confirm": "Update to {v}? The service restarts for about half a minute; if the new version doesn't start, it rolls back.",
+  "upd_running": "Updating to {v}: {m}",
+  "upd_failed": "Update failed:",
+  "upd_done": "Updated to {v}",
+  "settings_note": "Settings are written back into <code>{p}</code>, keeping its comments and every other key. You can also edit that file directly (saves apply automatically); if it changes while this page is open, saving is refused and the page reloads instead of overwriting. Server address and API key locations are file-only.",
+  "unsaved": "{n} unsaved change(s)",
+  "save": "Save",
+  "revert": "Revert",
+  "saved": "Saved {n} change(s), live now",
+  "nochange": "No changes",
+  "conflict": "The config file was just changed elsewhere; reloaded the latest version. Review and save again.",
+  "reload_models": "Refresh model list",
+  "default_is": "default {v}",
+  "reset": "reset",
+  "add_step": "Add step",
+  "remove": "Remove",
+  "up": "Up",
+  "down": "Down",
+  "none": "(none)",
+  "locked": "set by an environment variable",
+  "advanced": "Advanced ({n})",
+  "on": "on",
+  "off": "off",
+  "other_engines": "Other engines (only used when selected above or in the fallback chain)",
+  "g_translate": "Translation",
+  "g_fallback": "Quota fallback",
+  "g_nightly": "Nightly gap filler",
+  "g_asr": "Transcription (Whisper)",
+  "g_update": "Updates",
+  "config_error": "Config file error, using the last good config: ",
+  "plan_error": "Could not read Bazarr: ",
+  "offline": "service unreachable",
+  "f": {
+   "translate.engine": [
+    "Translation engine",
+    "agy = Antigravity (Gemini subscription), claude = Claude Code, codex = ChatGPT Codex, openai = any OpenAI-compatible API (DeepSeek, Gemini API…)"
+   ],
+   "translate.engines.agy.model": [
+    "agy model",
+    "Full name or a glob (gemini-[0-9]*-hydrogen always picks the newest). Keep the digits in the glob, or it can match slow models like orchestrator"
+   ],
+   "translate.engines.agy.effort": [
+    "agy effort",
+    "Measured on a 590-line episode: hydrogen/medium 199 s, best quality; hydrogen/low 106 s, nearly as good; neon/low 228 s"
+   ],
+   "translate.engines.claude.model": [
+    "claude model",
+    "sonnet, opus and haiku follow the newest version automatically"
+   ],
+   "translate.engines.claude.effort": [
+    "claude effort",
+    ""
+   ],
+   "translate.engines.codex.model": [
+    "codex model",
+    ""
+   ],
+   "translate.engines.codex.effort": [
+    "codex effort",
+    ""
+   ],
+   "translate.engines.openai.base_url": [
+    "OpenAI-compatible API URL",
+    "e.g. https://api.deepseek.com/v1"
+   ],
+   "translate.engines.openai.api_key_env": [
+    "API key environment variable",
+    "Only the variable's name; the key itself is never stored in the config file"
+   ],
+   "translate.engines.openai.model": [
+    "OpenAI-compatible API model",
+    ""
+   ],
+   "translate.engines.openai.effort": [
+    "OpenAI-compatible API effort",
+    "Ignored when the model doesn't support it"
+   ],
+   "translate.batch_size": [
+    "Lines per batch",
+    "60–100 works well. Larger batches are faster, but the model starts re-flowing sentences across lines, so subtitles show up early or late, and the checks can't catch it"
+   ],
+   "translate.context_lines": [
+    "Context lines",
+    "Lines from before each batch sent along for reference (not translated)"
+   ],
+   "translate.retries": [
+    "Retries per batch",
+    "After this many failures the batch is split in half and tried again"
+   ],
+   "translate.glossary": [
+    "Glossary",
+    "Scan the whole subtitle for names and forms of address first, so every batch translates them the same way"
+   ],
+   "translate.full_context": [
+    "Send the full subtitle with every batch",
+    "Slightly better forms of address at the same speed, but uses 5× (episode) to 10–20× (movie) the input"
+   ],
+   "translate.timeout": [
+    "Timeout per call (seconds)",
+    ""
+   ],
+   "translate.quota_fallback.enabled": [
+    "Enable quota fallback",
+    "When the main model runs out of quota or is rate limited, try the steps below in order"
+   ],
+   "translate.quota_fallback.cooldown_minutes": [
+    "Cooldown after running out (minutes)",
+    "How long a step that ran out is left alone"
+   ],
+   "translate.quota_fallback.chain": [
+    "Fallback order",
+    "Tried top to bottom. The Gemini API free tier needs a key file (base_url and api_key_file can only be set in the config file)"
+   ],
+   "auto.enabled": [
+    "Enable the nightly gap filler",
+    ""
+   ],
+   "auto.time": [
+    "Daily run time",
+    "24-hour clock, e.g. 03:00"
+   ],
+   "auto.wait_days": [
+    "Days to wait",
+    "Only items missing subtitles for longer than this are processed, giving human subtitles a chance first (counted from when this service first saw the item)"
+   ],
+   "auto.max_per_run": [
+    "Items per run",
+    "Each one can take several minutes of GPU time plus translation"
+   ],
+   "auto.target_language": [
+    "Subtitle languages to fill in",
+    "Pick one or more; each item gets every missing one, transcribing at most once"
+   ],
+   "auto.source_priority": [
+    "Source language priority",
+    "When several subtitles exist, the first one wins. Drag to reorder"
+   ],
+   "auto.skip_source_languages": [
+    "Never translate from",
+    "e.g. Simplified Chinese, when another tool (OpenCC) already converts it"
+   ],
+   "auto.transcribe": [
+    "Transcribe when there's no subtitle",
+    "With no subtitle at all, have Bazarr download a Whisper transcription first, then translate it"
+   ],
+   "auto.transcribe_timeout": [
+    "Transcription wait limit (seconds)",
+    ""
+   ],
+   "auto.translate_timeout": [
+    "Translation wait limit (seconds)",
+    ""
+   ],
+   "auto.bazarr.url": [
+    "Bazarr URL",
+    ""
+   ],
+   "update.check": [
+    "Check for new versions",
+    "Looks at the GitHub releases every 12 hours; never installs on its own"
+   ],
+   "asr.engine": [
+    "Whisper engine",
+    "auto: whisper.cpp (whisper-cli) when installed, for Mac, NVIDIA, AMD, Intel GPUs and CPU; otherwise faster-whisper (NVIDIA GPU or CPU)"
+   ],
+   "asr.model": [
+    "Whisper model",
+    "auto = large-v3-turbo (in the format the engine needs)"
+   ],
+   "asr.device": [
+    "faster-whisper device",
+    "auto: cuda when there is an NVIDIA GPU, otherwise cpu"
+   ],
+   "asr.bin": [
+    "whisper.cpp executable",
+    "Name or full path of whisper-cli"
+   ],
+   "asr.hallucination_silence_threshold": [
+    "Skip silence (seconds)",
+    "Silences longer than this aren't transcribed, so Whisper doesn't invent text"
+   ],
+   "asr.segment.max_chars": [
+    "CJK characters per cue",
+    ""
+   ],
+   "asr.segment.line_chars": [
+    "CJK characters per line",
+    "Longer cues wrap to two lines"
+   ],
+   "asr.segment.latin_max_chars": [
+    "Characters per cue (English etc.)",
+    ""
+   ],
+   "asr.segment.latin_line_chars": [
+    "Characters per line (English etc.)",
+    ""
+   ],
+   "asr.segment.max_duration": [
+    "Longest cue (seconds)",
+    ""
+   ]
+  },
+  "ago_now": "just now",
+  "ago_min": "{n} min ago",
+  "ago_h": "{n} h ago",
+  "ago_d": "{n} d ago",
+  "dur_s": "{n} s",
+  "dur_min": "{n} min",
+  "dur_h": "{n} h",
+  "today": "today",
+  "tomorrow": "tomorrow",
+  "sep_list": ", ",
+  "sep_clause": ", ",
+  "sep_colon": ": ",
+  "sep_sentence": ". ",
+  "missing_for_d": "missing {d} days",
+  "language": "Language"
+ },
+ "setup": {
+  "intro": "Four steps to hook this service up to Bazarr. Run it again any time; what's already set is kept.",
+  "sum_title": "Current setup",
+  "sum_hint": "This machine is already set up. Edit one step, or run all four again.",
+  "edit": "Edit",
+  "rerun": "Run setup again",
+  "sum1": "Bazarr: {u}",
+  "sum1_no": "Bazarr isn't set up",
+  "sum2": "{e}, {m} model{s}",
+  "sum2_dl": " downloaded",
+  "sum2_no": "not ready: {d}",
+  "sum3": "{e} ({m})",
+  "sum3_no": "{e} not ready: {d}",
+  "sum4": "Fills {l} subtitles every night at {t}",
+  "sum4_off": "Nightly gap filler is off",
+  "s1": "Connect to Bazarr",
+  "s2": "Transcription",
+  "s3": "Translation engine",
+  "s4": "Point Bazarr at this service",
+  "bz_url": "Bazarr URL",
+  "bz_key": "API key",
+  "bz_key_ph_has": "saved (leave empty to keep)",
+  "bz_key_ph": "Bazarr → Settings → General → Security → API Key",
+  "test": "Test",
+  "next": "Next",
+  "back": "Back",
+  "save_next": "Save and continue",
+  "skip": "Skip",
+  "bz_ok": "Connected to Bazarr {v}",
+  "in_container": "Bazarr runs in a container",
+  "native": "Bazarr runs natively",
+  "w_engine": "Engine",
+  "w_ready": "ready",
+  "w_missing": "not installed",
+  "w_model": "Model",
+  "w_present": "downloaded ({s})",
+  "w_absent": "not downloaded",
+  "w_download": "Download model (~1.6 GB)",
+  "w_downloading": "Downloading {p}",
+  "w_probe": "Test run",
+  "w_probe_ok": "Works: {b}{d}, loaded in {s}s",
+  "w_cpu": "Running on the CPU, which is much slower. If you have a GPU, install a whisper.cpp built for it.",
+  "w_hf": "downloads from Hugging Face on first use",
+  "recheck": "Check again",
+  "w_install_mac": "Install whisper.cpp (Metal):",
+  "w_install_linux": "Install whisper.cpp built for your GPU, or use faster-whisper (NVIDIA, no compiling):",
+  "e_pick": "Pick a translation engine",
+  "e_installed": "installed",
+  "e_not": "not found",
+  "e_model": "Model",
+  "e_effort": "Effort",
+  "e_base": "API URL",
+  "e_key": "API key",
+  "e_key_ph_has": "saved (leave empty to keep)",
+  "e_test": "Test translation",
+  "e_ok": "{s}s, {m}",
+  "e_desc": {
+   "agy": "Antigravity (Gemini subscription)",
+   "claude": "Claude Code (Claude subscription)",
+   "codex": "Codex (ChatGPT subscription)",
+   "openai": "OpenAI-compatible API (OpenAI, DeepSeek, Gemini API, Ollama…)"
+  },
+  "a_url": "URL Bazarr uses to reach this service",
+  "a_why_mac": "Bazarr runs in a container on this Mac (Docker Desktop / OrbStack), which reaches the Mac as host.docker.internal.",
+  "a_why_local": "Bazarr runs natively on this machine.",
+  "a_why_env": "Set by BAT_PUBLIC_URL (in Docker, usually this container's name).",
+  "a_why_bridge": "On Linux, containers can't reach the host's 127.0.0.1; they go through the Docker bridge (172.17.0.1 by default).",
+  "a_why_remote": "Bazarr runs on another machine, so it needs this machine's address on their shared network.",
+  "a_public": "The route to Bazarr goes over a public IP. Don't expose this service there: use a LAN, VPN or Tailscale address, or run both on one machine.",
+  "a_bind": "This service only listens on 127.0.0.1, so Bazarr can't get in. The button below makes it listen on {h}, creates a token (Bazarr sends it with translations) and restarts the service.",
+  "a_bind_btn": "Listen on {h} and restart",
+  "a_restarting": "Restarting…",
+  "a_restarted": "Restarted",
+  "a_whisper": "Enable Bazarr's Whisper provider (transcribe when no subtitle exists)",
+  "a_translator": "Use this service as Bazarr's translator",
+  "a_target": "Subtitle languages to fill in",
+  "a_nightly": "Fill missing subtitles every night",
+  "a_time": "at",
+  "a_apply": "Apply to Bazarr and finish",
+  "a_done": "All set",
+  "a_changes": "Changed in Bazarr:",
+  "a_go": "Go to overview",
+  "need_step1": "Finish step 1 first",
+  "need_target": "Pick at least one subtitle language"
+ }
+}

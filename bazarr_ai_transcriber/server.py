@@ -2,6 +2,7 @@
 import asyncio
 import hmac
 import ipaddress
+import json
 import logging
 import os
 import re
@@ -367,7 +368,20 @@ def create_app(config_path):
 
 
 
-PAGE = (resources.files(__package__) / "ui.html").read_text(encoding="utf-8")
+# UI strings live in i18n/<lang>.json (en is the source; missing keys fall back to it).
+# They're inlined into the page once at startup, so the page needs no extra requests.
+I18N_ORDER = ["en", "zh-Hant", "zh-Hans", "de", "fr", "es", "pt-BR"]  # menu order; other files go last
+
+
+def _i18n_bundle():
+    folder = resources.files(__package__) / "i18n"
+    found = {f.name[:-5]: json.loads(f.read_text(encoding="utf-8")) for f in folder.iterdir() if f.name.endswith(".json")}
+    names = sorted(found, key=lambda k: (I18N_ORDER.index(k) if k in I18N_ORDER else len(I18N_ORDER), k))
+    # "</" can't appear inside an inline <script>
+    return json.dumps({k: found[k] for k in names}, ensure_ascii=False).replace("</", "<\\/")
+
+
+PAGE = (resources.files(__package__) / "ui.html").read_text(encoding="utf-8").replace("/*@I18N@*/{}", _i18n_bundle(), 1)
 LOGIN = """<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width">
 <title>bazarr-ai-transcriber</title><style>body{font:15px system-ui;background:#14161b;color:#dde1e8;display:grid;
 place-items:center;height:90vh}form{background:#1c1f26;padding:24px;border-radius:10px;border:1px solid #2b2f38}

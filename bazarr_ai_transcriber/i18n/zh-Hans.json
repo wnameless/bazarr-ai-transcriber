@@ -1,0 +1,428 @@
+{
+ "_meta": {
+  "name": "简体中文",
+  "locale": "zh-CN"
+ },
+ "ui": {
+  "tab_overview": "概览",
+  "tab_queue": "补字幕计划",
+  "tab_history": "记录",
+  "tab_settings": "设置",
+  "tab_setup": "设置向导",
+  "lane_tr": "翻译",
+  "lane_asr": "识别",
+  "now_mark": "现在",
+  "night_mark": "补字幕",
+  "next_edge": "下次补字幕 {t} →",
+  "idle_ok": "当前没有任务在运行",
+  "idle_next": "下次补字幕：{t}，届时有 {n} 部到期",
+  "idle_next0": "下次补字幕：{t}，目前没有到期的项目",
+  "idle_paused": "每晚补字幕已暂停",
+  "idle_off": "每晚补字幕已在设置中关闭",
+  "idle_cool": "{s} 额度已用完，{t} 后重试",
+  "scr_translating": "正在翻译“{t}”",
+  "scr_glossary": "正在整理“{t}”的人名和称呼",
+  "scr_waiting": "“{t}”正在等待其他翻译完成",
+  "scr_transcribing": "正在识别“{t}”的{l}语音",
+  "scr_detect": "正在检测“{t}”的语言",
+  "scr_nightly": "补字幕计划：{t}",
+  "scr_progress": "{d} / {n} 行",
+  "scr_eta": "{n} 分钟音频，预计 {m} 分钟",
+  "asr": "语音识别",
+  "translate": "翻译",
+  "nightly": "每晚补字幕",
+  "ready": "可用",
+  "unavailable": "不可用",
+  "then": "额度用完时依次改用：",
+  "not_configured": "未配置（可选）",
+  "cooling": "额度已用完，{t} 重试",
+  "paused": "已暂停",
+  "running_now": "运行中",
+  "disabled": "已关闭",
+  "scheduled": "下次 {t}",
+  "due": "{q} 部到期，{w} 部等待中",
+  "run_now": "立即运行",
+  "pause": "暂停",
+  "resume": "继续",
+  "run_none": "没有到期的项目",
+  "recent": "最近任务",
+  "see_all": "全部记录",
+  "rules": "缺{lang}超过 {d} 天的项目，每天 {t} 自动处理，每次最多 {n} 部（先给人工字幕留出时间）。“立即处理”会跳过等待、优先处理，且不占每次的名额。",
+  "st_waiting": "{d} 起处理",
+  "st_eligible": "下次运行时处理",
+  "st_forced": "排队中",
+  "st_skipped": "已跳过",
+  "st_processing": "处理中",
+  "grp_eps": "{n} 集",
+  "grp_all_now": "全部立即处理",
+  "grp_skip": "全部跳过",
+  "process_now": "立即处理",
+  "skip": "跳过",
+  "unskip": "取消跳过",
+  "nothing_missing": "没有缺字幕的项目。",
+  "last_run": "上次运行",
+  "last_run_ago": "上次运行：{t}",
+  "never": "尚未运行过。",
+  "last_empty": "没有到期的项目，本次未处理任何内容。",
+  "missing_langs": "缺{l}",
+  "lang_ph": "输入语言名称或代码…",
+  "lang_none": "没有匹配的语言",
+  "lang_off": "Bazarr 未启用",
+  "lang_unknown": "Bazarr 不支持",
+  "lang_whisper": "Whisper 可识别",
+  "not_in_bazarr": "Bazarr 未启用{l}：需要先在 Bazarr 的“Languages”中添加，并加入视频的语言配置文件，补字幕计划才能找到缺这些语言的项目。",
+  "out_partial": "部分完成",
+  "out_done": "完成",
+  "out_failed": "失败",
+  "out_skipped": "跳过",
+  "out_stopped": "中止",
+  "out_error": "错误",
+  "confirm_skip": "跳过“{t}”？之后不会自动处理，可以随时取消跳过。",
+  "confirm_skip_n": "跳过这 {n} 部？之后不会自动处理，可以随时取消跳过。",
+  "all_history": "全部记录",
+  "f_all": "翻译与识别",
+  "f_tr": "翻译",
+  "f_asr": "语音识别",
+  "f_det": "检测语言",
+  "kind_transcribe": "语音识别",
+  "kind_translate": "翻译",
+  "kind_detect-language": "检测语言",
+  "stage_queued": "排队中",
+  "stage_waiting for a slot": "等待其他翻译完成",
+  "stage_glossary": "生成术语表",
+  "stage_translating": "翻译中",
+  "stage_transcribing": "识别中",
+  "lines": "{n} 行",
+  "audio_min": "{n} 分钟音频",
+  "speed": "{x} 倍速",
+  "cues": "{n} 句",
+  "calls": "调用 {n} 次",
+  "retries": "重试 {n} 次",
+  "detected": "检测为{l}",
+  "failed": "失败",
+  "running": "进行中",
+  "took": "耗时 {t}",
+  "empty": "暂无记录。",
+  "upd_new": "有新版本 {v}",
+  "upd_current": "当前 v{v}",
+  "upd_btn": "更新到 {v}",
+  "upd_notes": "更新内容",
+  "upd_manual": "无法一键更新：",
+  "upd_confirm": "更新到 {v}？服务会重启约半分钟；新版本启动失败时会自动回退到原版本。",
+  "upd_running": "正在更新到 {v}：{m}",
+  "upd_failed": "更新失败：",
+  "upd_done": "已更新到 {v}",
+  "settings_note": "这里的设置会直接写回 <code>{p}</code>，文件中的注释和其他设置都会保留。也可以直接编辑该文件（保存后自动生效）；如果本页面打开期间文件被修改，保存会被拒绝并重新加载，不会覆盖。服务器地址、API key 位置只能在文件中修改。",
+  "unsaved": "{n} 项未保存",
+  "save": "保存",
+  "revert": "撤销",
+  "saved": "已保存 {n} 项，立即生效",
+  "nochange": "没有更改",
+  "conflict": "配置文件刚被其他地方修改，已重新加载最新内容，请确认后再保存。",
+  "reload_models": "刷新模型列表",
+  "default_is": "默认 {v}",
+  "reset": "恢复默认",
+  "add_step": "添加一层",
+  "remove": "删除",
+  "up": "上移",
+  "down": "下移",
+  "none": "（无）",
+  "locked": "由环境变量设置，此处无法修改",
+  "advanced": "高级（{n} 项）",
+  "on": "开",
+  "off": "关",
+  "other_engines": "其他引擎（仅在切换翻译引擎或额度备用用到时需要）",
+  "g_translate": "翻译",
+  "g_fallback": "额度备用",
+  "g_nightly": "每晚补字幕",
+  "g_asr": "语音识别（Whisper）",
+  "g_update": "更新",
+  "config_error": "配置文件有错误，正在使用上一份可用配置：",
+  "plan_error": "读取 Bazarr 失败：",
+  "offline": "无法连接服务",
+  "f": {
+   "translate.engine": [
+    "翻译引擎",
+    "agy＝Antigravity（Gemini 订阅）、claude＝Claude Code、codex＝ChatGPT Codex、openai＝任意 OpenAI 兼容 API（DeepSeek、Gemini API…）"
+   ],
+   "translate.engines.agy.model": [
+    "agy 模型",
+    "完整名称或 glob（gemini-[0-9]*-hydrogen 会自动使用最新版）。glob 中要限定数字，否则可能匹配到 orchestrator 这类慢模型"
+   ],
+   "translate.engines.agy.effort": [
+    "agy 思考强度",
+    "实测一集 590 句：hydrogen/medium 199 秒，质量最好；hydrogen/low 106 秒，质量接近；neon/low 228 秒"
+   ],
+   "translate.engines.claude.model": [
+    "claude 模型",
+    "sonnet、opus、haiku 会自动使用最新版"
+   ],
+   "translate.engines.claude.effort": [
+    "claude 思考强度",
+    ""
+   ],
+   "translate.engines.codex.model": [
+    "codex 模型",
+    ""
+   ],
+   "translate.engines.codex.effort": [
+    "codex 思考强度",
+    ""
+   ],
+   "translate.engines.openai.base_url": [
+    "OpenAI 兼容 API 地址",
+    "例如 https://api.deepseek.com/v1"
+   ],
+   "translate.engines.openai.api_key_env": [
+    "API key 环境变量名",
+    "只填变量名，key 本身不会保存在配置文件中"
+   ],
+   "translate.engines.openai.model": [
+    "OpenAI 兼容 API 模型",
+    ""
+   ],
+   "translate.engines.openai.effort": [
+    "OpenAI 兼容 API 思考强度",
+    "模型不支持时自动忽略"
+   ],
+   "translate.batch_size": [
+    "每批句数",
+    "建议 60–100。调大会更快，但模型会把跨行的句子重新排版，字幕会提前或延后出现，而且检查发现不了"
+   ],
+   "translate.context_lines": [
+    "附带上文句数",
+    "每批附上前面几句作为参考（不翻译）"
+   ],
+   "translate.retries": [
+    "每批重试次数",
+    "失败超过该次数后，把这一批拆成两半再试"
+   ],
+   "translate.glossary": [
+    "术语表",
+    "先扫描整份字幕，整理人名和称呼，让每批译名保持一致"
+   ],
+   "translate.full_context": [
+    "每批附带完整原文",
+    "称呼略好、速度不变，但输入量是 5 倍（剧集）到 10–20 倍（电影）"
+   ],
+   "translate.timeout": [
+    "单次调用超时（秒）",
+    ""
+   ],
+   "translate.quota_fallback.enabled": [
+    "启用额度备用",
+    "主模型额度用完或被限流时，依次改用下面几层"
+   ],
+   "translate.quota_fallback.cooldown_minutes": [
+    "用完后冷却时间（分钟）",
+    "某一层用完后，多久内不再尝试"
+   ],
+   "translate.quota_fallback.chain": [
+    "备用顺序",
+    "从上到下依次尝试。Gemini API 免费额度需要 key 文件（base_url、api_key_file 只能在配置文件中设置）"
+   ],
+   "auto.enabled": [
+    "启用每晚补字幕",
+    ""
+   ],
+   "auto.time": [
+    "每天运行时间",
+    "24 小时制，例如 03:00"
+   ],
+   "auto.wait_days": [
+    "等待天数",
+    "缺字幕超过多少天才自动处理，先给人工字幕留出时间（从服务第一次发现该项目时算起）"
+   ],
+   "auto.max_per_run": [
+    "每次最多处理",
+    "每部可能要占用几分钟 GPU，另加翻译时间"
+   ],
+   "auto.target_language": [
+    "要补的字幕语言",
+    "可以选多个；同一部缺几个就补几个，语音识别只运行一次"
+   ],
+   "auto.source_priority": [
+    "翻译来源优先级",
+    "有多种字幕时优先使用排在前面的。拖动可调整顺序"
+   ],
+   "auto.skip_source_languages": [
+    "不用作翻译来源的语言",
+    "例如简体中文：已交给其他工具（如 OpenCC）转换时加在这里"
+   ],
+   "auto.transcribe": [
+    "没有字幕时先语音识别",
+    "完全没有字幕时，先让 Bazarr 下载 Whisper 识别结果，再进行翻译"
+   ],
+   "auto.transcribe_timeout": [
+    "语音识别等待上限（秒）",
+    ""
+   ],
+   "auto.translate_timeout": [
+    "翻译等待上限（秒）",
+    ""
+   ],
+   "auto.bazarr.url": [
+    "Bazarr 地址",
+    ""
+   ],
+   "update.check": [
+    "自动检查新版本",
+    "每 12 小时检查一次 GitHub 上的正式版本，不会自动安装"
+   ],
+   "asr.engine": [
+    "Whisper 引擎",
+    "auto：装了 whisper.cpp（whisper-cli）就用它，支持 Mac、NVIDIA、AMD、Intel GPU 和 CPU；否则使用 faster-whisper（NVIDIA GPU 或 CPU）"
+   ],
+   "asr.model": [
+    "Whisper 模型",
+    "auto＝large-v3-turbo（按引擎自动使用对应格式）"
+   ],
+   "asr.device": [
+    "faster-whisper 设备",
+    "auto：有 NVIDIA GPU 时用 cuda，否则用 cpu"
+   ],
+   "asr.bin": [
+    "whisper.cpp 可执行文件",
+    "whisper-cli 的名称或完整路径"
+   ],
+   "asr.hallucination_silence_threshold": [
+    "跳过静音（秒）",
+    "超过该时长的静音不做识别，避免 Whisper 凭空生成文字"
+   ],
+   "asr.segment.max_chars": [
+    "中日韩每句字数上限",
+    ""
+   ],
+   "asr.segment.line_chars": [
+    "中日韩每行字数",
+    "超过后换成两行"
+   ],
+   "asr.segment.latin_max_chars": [
+    "英文等每句字符数上限",
+    ""
+   ],
+   "asr.segment.latin_line_chars": [
+    "英文等每行字符数",
+    ""
+   ],
+   "asr.segment.max_duration": [
+    "每句最长秒数",
+    ""
+   ]
+  },
+  "ago_now": "刚刚",
+  "ago_min": "{n} 分钟前",
+  "ago_h": "{n} 小时前",
+  "ago_d": "{n} 天前",
+  "dur_s": "{n} 秒",
+  "dur_min": "{n} 分",
+  "dur_h": "{n} 小时",
+  "today": "今天",
+  "tomorrow": "明天",
+  "sep_list": "、",
+  "sep_clause": "，",
+  "sep_colon": "：",
+  "sep_sentence": "。",
+  "missing_for_d": "已缺 {d} 天",
+  "language": "语言"
+ },
+ "setup": {
+  "intro": "四个步骤把服务接入 Bazarr。随时可以回来重新运行，已设置的项目会保留。",
+  "sum_title": "当前设置",
+  "sum_hint": "这台机器已经设置过。要改哪一步就点“修改”，或从第 1 步重新运行。",
+  "edit": "修改",
+  "rerun": "从第 1 步重新运行",
+  "sum1": "Bazarr：{u}",
+  "sum1_no": "尚未设置 Bazarr",
+  "sum2": "{e}，{m} 模型{s}",
+  "sum2_dl": "，已下载",
+  "sum2_no": "暂不可用：{d}",
+  "sum3": "{e}（{m}）",
+  "sum3_no": "{e} 暂不可用：{d}",
+  "sum4": "每晚 {t} 补{l}字幕",
+  "sum4_off": "每晚补字幕已关闭",
+  "s1": "连接 Bazarr",
+  "s2": "语音识别",
+  "s3": "翻译引擎",
+  "s4": "让 Bazarr 使用本服务",
+  "bz_url": "Bazarr 地址",
+  "bz_key": "API key",
+  "bz_key_ph_has": "已设置（留空则保持不变）",
+  "bz_key_ph": "Bazarr → Settings → General → Security → API Key",
+  "test": "测试",
+  "next": "下一步",
+  "back": "上一步",
+  "save_next": "保存并继续",
+  "skip": "跳过",
+  "bz_ok": "已连接 Bazarr {v}",
+  "in_container": "Bazarr 运行在容器中",
+  "native": "Bazarr 原生运行",
+  "w_engine": "引擎",
+  "w_ready": "可用",
+  "w_missing": "未安装",
+  "w_model": "模型",
+  "w_present": "已下载（{s}）",
+  "w_absent": "未下载",
+  "w_download": "下载模型（约 1.6 GB）",
+  "w_downloading": "下载中 {p}",
+  "w_probe": "试运行",
+  "w_probe_ok": "可以使用：{b}{d}，加载 {s} 秒",
+  "w_cpu": "当前使用 CPU 运行，速度会慢很多。如果有 GPU，请安装支持该 GPU 的 whisper.cpp。",
+  "w_hf": "首次使用时自动从 Hugging Face 下载",
+  "recheck": "重新检查",
+  "w_install_mac": "安装 whisper.cpp（Metal 版）：",
+  "w_install_linux": "安装 whisper.cpp（按显卡选择后端），或改用 faster-whisper（NVIDIA，无需编译）：",
+  "e_pick": "选择翻译引擎",
+  "e_installed": "已安装",
+  "e_not": "未找到",
+  "e_model": "模型",
+  "e_effort": "思考强度",
+  "e_base": "API 地址",
+  "e_key": "API key",
+  "e_key_ph_has": "已设置（留空则保持不变）",
+  "e_test": "测试翻译",
+  "e_ok": "{s} 秒，{m}",
+  "e_desc": {
+   "agy": "Antigravity（Gemini 订阅）",
+   "claude": "Claude Code（Claude 订阅）",
+   "codex": "Codex（ChatGPT 订阅）",
+   "openai": "OpenAI 兼容 API（OpenAI、DeepSeek、Gemini API、Ollama…）"
+  },
+  "a_url": "Bazarr 访问本服务的地址",
+  "a_why_mac": "Bazarr 运行在 Mac 上的容器中（Docker Desktop、OrbStack），通过 host.docker.internal 访问这台 Mac。",
+  "a_why_local": "Bazarr 在同一台机器上原生运行。",
+  "a_why_env": "由环境变量 BAT_PUBLIC_URL 指定（在容器中通常是本服务的容器名）。",
+  "a_why_bridge": "Linux 上的容器访问不到主机的 127.0.0.1，需要通过 Docker 桥接网络（默认 172.17.0.1）。",
+  "a_why_remote": "Bazarr 在另一台机器上，需要使用本机在同一网络中的 IP。",
+  "a_public": "访问 Bazarr 走的是公网 IP，不建议让本服务监听公网。请改用局域网、VPN 或 Tailscale 地址，或把两个服务放在同一台机器上。",
+  "a_bind": "本服务目前只监听 127.0.0.1，Bazarr 无法连接。点击下面的按钮改为监听 {h}，会自动生成 token（Bazarr 翻译时会带上），然后重启服务。",
+  "a_bind_btn": "改为监听 {h} 并重启",
+  "a_restarting": "重启中…",
+  "a_restarted": "已重启",
+  "a_whisper": "启用 Bazarr 的 Whisper 字幕来源（找不到字幕时进行语音识别）",
+  "a_translator": "Bazarr 的翻译器改用本服务",
+  "a_target": "要补的字幕语言（可多选）",
+  "a_nightly": "每晚自动补字幕",
+  "a_time": "时间",
+  "a_apply": "应用到 Bazarr 并完成",
+  "a_done": "设置完成",
+  "a_changes": "Bazarr 上修改了：",
+  "a_go": "前往概览",
+  "need_step1": "请先完成第 1 步",
+  "need_target": "至少选择一种字幕语言"
+ },
+ "lang_short": {
+  "zt": "繁中",
+  "zh-TW": "繁中",
+  "zh": "简中",
+  "zh-CN": "简中",
+  "en": "英文",
+  "ja": "日文",
+  "ko": "韩文",
+  "fr": "法文",
+  "de": "德文",
+  "es": "西文",
+  "th": "泰文",
+  "vi": "越南文"
+ }
+}
