@@ -33,6 +33,7 @@ class Jobs:
     def finish(self, job, status="done", **kw):
         with self.lock:
             job.update(kw, status=status, finished=time.time(), seconds=round(time.time() - job["started"], 1))
+            job.pop("sample", None)  # live preview only; history doesn't keep subtitle text
             self.active.pop(job["id"], None)
             self.history.appendleft(job)
             tmp = self.path + ".tmp"

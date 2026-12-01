@@ -140,5 +140,6 @@ class Translator:
         for start in range(0, len(lines), self.batch_size):
             end = min(start + self.batch_size, len(lines))
             out += self._range(lines, start, end, glossary, src, dst, title)
-            self.progress(done=end, calls=self.calls)
+            # the last line of the batch, so the status page can show what is being translated
+            self.progress(done=end, calls=self.calls, sample={"src": lines[end - 1], "dst": out[-1]})
         return out
