@@ -92,6 +92,9 @@ translate:
       api_key_env: DEEPSEEK_API_KEY   # read from the environment, never stored here
       model: deepseek-chat
       effort: null
+      # json_mode: object   # schema in the prompt + plain JSON mode, for local servers (Kapitsa, some
+                            # llama.cpp builds) whose strict json_schema decoding makes small models
+                            # copy the source; local thinking models also want effort: none
 
 # Nightly gap filler: for items Bazarr lists as missing a target_language for more than
 # wait_days (giving human subtitles a chance first), ask Bazarr to translate an existing

@@ -293,18 +293,26 @@ class OpenAIEngine(Engine):
         # Gemini's OpenAI-compatible endpoint returns ids like "models/gemini-2.5-flash"
         return [m["id"].removeprefix("models/") for m in self._req("/models").get("data", [])]
 
+    @staticmethod
+    def _as_json_object(body, schema):
+        body["response_format"] = {"type": "json_object"}
+        body["messages"][0]["content"] += "\n\n只輸出符合這個 JSON Schema 的 JSON：" + json.dumps(schema)
+
     def _call(self, prompt, schema, model, effort, timeout):
         body = {"model": model, "messages": [{"role": "user", "content": prompt}],
                 "response_format": {"type": "json_schema",
                                     "json_schema": {"name": "result", "schema": schema, "strict": False}}}
+        # json_mode "object": schema in the prompt + plain JSON mode. For servers that accept json_schema but
+        # constrain decoding so hard that small local models degrade (copying the source, padding whitespace)
+        if self.cfg.get("json_mode") == "object":
+            self._as_json_object(body, schema)
         if effort:
             body["reasoning_effort"] = effort
         try:
             out = self._req("/chat/completions", body, timeout)
         except EngineError as e:
-            if "response_format" in str(e) or "json_schema" in str(e):  # provider without json_schema support
-                body["response_format"] = {"type": "json_object"}
-                body["messages"][0]["content"] += "\n\n只輸出符合這個 JSON Schema 的 JSON：" + json.dumps(schema)
+            if body["response_format"]["type"] == "json_schema" and ("response_format" in str(e) or "json_schema" in str(e)):
+                self._as_json_object(body, schema)  # provider without json_schema support
                 out = self._req("/chat/completions", body, timeout)
             else:
                 raise
