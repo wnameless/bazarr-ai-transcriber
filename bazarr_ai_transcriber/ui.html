@@ -132,15 +132,34 @@ button.b.pri:disabled{background:transparent;border-color:var(--line2);color:var
 .item .r b{font-weight:500}
 .item.failed .t:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--bad);margin-right:8px;vertical-align:1px}
 .item .acts{grid-column:2;grid-row:1 / span 2;align-self:center;display:flex;gap:4px}
-/* history: delete button in a third column, shown on hover/focus (always on touch screens) */
-.item.del{grid-template-columns:1fr auto 28px}
-.item.del .x{grid-column:3;grid-row:1 / span 2;align-self:center;justify-self:end;background:none;border:0;color:var(--faint);
-  font-size:17px;line-height:1;padding:4px 7px;border-radius:var(--r);cursor:pointer;opacity:0}
-.item.del:hover .x,.item.del .x:focus-visible{opacity:1}
-.item.del .x:hover{color:var(--ink);background:var(--raise)}
-@media (hover:none){.item.del .x{opacity:1}}
-.histbar{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;margin:0 0 12px}
-.histbar .filters{margin:0}
+/* history: a day-grouped log; the left gutter holds the time like the overview track's gutter */
+.hday{font-size:13.5px;font-weight:400;margin:22px 0 0;padding:0 0 8px;border-bottom:1px solid var(--line)}
+.hday b{font-weight:600;margin-right:6px}
+.hrow{display:grid;grid-template-columns:64px 1fr 30px;gap:0 0;padding:10px 0;border-bottom:1px solid var(--line)}
+.hrow time{color:var(--dim);font-size:13px;padding-top:1px}
+.hrow .t{font-weight:500;overflow-wrap:anywhere;margin-bottom:2px}
+.hrow .step{display:flex;align-items:baseline;gap:8px;font-size:13px;color:var(--dim);min-width:0}
+.hrow .step .k{color:var(--ink);white-space:nowrap;flex:none}
+.hrow .step .sum{flex:1;min-width:0}
+.hrow .step .mdl{color:var(--faint);margin-left:10px;white-space:nowrap}
+.hrow .step .took{flex:none;white-space:nowrap;text-align:right}
+.hrow .err{margin:2px 0 4px 22px}
+/* lane mark: the two lanes of the overview track, with this step's lane filled */
+.lm{position:relative;flex:none;width:14px;height:11px;top:1px}
+.lm:before,.lm:after{content:"";position:absolute;left:0;right:0;height:4px;border-radius:1px;background:var(--line2)}
+.lm:before{top:0}.lm:after{bottom:0}
+.lm.tr:before,.lm.asr:after{background:#cfcabd}
+.lm.det:after{left:5px;right:5px}
+.lm.det:after,.lm.det:before{background:var(--line2)}.lm.det:after{background:#cfcabd}
+.lm.running.tr:before,.lm.running.asr:after{background:var(--sub)}
+.lm.failed.tr:before,.lm.failed.asr:after,.lm.failed.det:after{background:var(--bad)}
+.hrow .x{align-self:start;justify-self:end;background:none;border:0;color:var(--faint);font-size:17px;line-height:1;
+  padding:3px 7px;border-radius:var(--r);cursor:pointer;opacity:0}
+.hrow:hover .x,.hrow .x:focus-visible{opacity:1}
+.hrow .x:hover{color:var(--ink);background:var(--raise)}
+@media (hover:none){.hrow .x{opacity:1}}
+.hfoot{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:18px;font-size:13px}
+.hfoot .b.ghost:hover{color:var(--bad)}
 .filters{display:flex;gap:6px;margin:0 0 12px;flex-wrap:wrap}
 .chip{font:inherit;font-size:12.5px;padding:3px 11px;border-radius:14px;border:1px solid var(--line2);background:none;color:var(--dim);cursor:pointer}
 .chip.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
@@ -229,6 +248,14 @@ input.lchip-in{flex:1;min-width:130px;width:auto;background:transparent;border:0
 pre.cmd{background:var(--sunk);padding:9px 11px;border-radius:var(--r);overflow:auto;margin:8px 0 0}
 
 @media (max-width:760px){
+  .hrow{grid-template-columns:48px 1fr 28px}
+  .hrow .step{display:grid;grid-template-columns:14px auto 1fr;column-gap:8px;margin-top:4px}
+  .hrow .step .lm{grid-column:1;grid-row:1}
+  .hrow .step .k{grid-column:2;grid-row:1}
+  .hrow .step .took{grid-column:3;grid-row:1}
+  .hrow .step .sum{grid-column:2 / 4;grid-row:2}
+  .hrow .step .mdl{display:block;margin-left:0;white-space:normal;overflow-wrap:anywhere}
+  .hrow .err{margin-left:22px}
   .bar-in{padding:0 14px;gap:14px}
   .brand .name{display:none}
   main{padding:18px 14px 100px}
@@ -327,7 +354,11 @@ async function loadLangs(refresh) {
   try { LCAT = (await api(`/api/languages${refresh ? "?refresh=true" : ""}`)).languages; } catch (e) {}
 }
 // Bazarr hands over file names: "Show - S01E02 - Title [imdbid-…] - [WEBDL-1080p][h264]" -> readable title
-const cleanTitle = t => String(t || "").replace(/\s*\[[^\]]*\]/g, "").replace(/\s*\{[^}]*\}/g, "").replace(/[\s\-–]+$/, "").replace(/\s{2,}/g, " ").trim() || t;
+const cleanTitle = t => {
+  if (!t || t === "(unknown)") return T("untitled");
+  return String(t).replace(/\s*\[[^\]]*\]/g, "").replace(/\s*\{[^}]*\}/g, "").replace(/[\s\-–]+$/, "")
+    .replace(/(?<=\S)-(?=[A-Za-z0-9]*\d)[A-Za-z0-9]{2,12}$/, "").replace(/\s{2,}/g, " ").trim() || t;
+};
 
 let S = null, tab = location.hash.slice(1) || "overview", pending = {}, timer = null, histFilter = "main", lastCue = "";
 
@@ -384,25 +415,24 @@ function render() {
 }
 
 // ---------------- shared pieces ----------------
-function jobSummary(j) {
+// what a job did, as parts; the model is kept apart so it can be shown quieter
+function jobParts(j) {
   const bits = [];
   if (j.kind === "translate") {
     bits.push(`${langName(j.source)} → ${langName(j.target)}`, T("lines", {n: j.lines}));
     if (j.calls) bits.push(T("calls", {n: j.calls}));
     if (j.failed_attempts) bits.push(T("retries", {n: j.failed_attempts}));
-    if (j.model) bits.push(j.model);
   } else if (j.kind === "transcribe") {
     bits.push(langName(j.language || "?"), T("audio_min", {n: Math.round((j.audio_seconds || 0) / 60)}));
     if (j.speed) bits.push(T("speed", {x: String(j.speed).replace(/x$/, "")}));
     if (j.cues) bits.push(T("cues", {n: j.cues}));
-  } else if (j.language) bits.push(T("detected", {l: langName(j.language)}));
-  return bits.join(SEP("clause"));
+  } else if (j.language) bits.push(langName(j.language));
+  return {bits, model: j.kind === "translate" ? j.model : null};
 }
-function jobItem(j, del) {
+function jobSummary(j) { const p = jobParts(j); return [...p.bits, p.model].filter(Boolean).join(SEP("clause")); }
+function jobItem(j) {
   const status = j.status === "failed" ? `<span class="bad">${T("failed")}</span>` : j.status === "running" ? `<span class="warn">${T("running")}</span>` : "";
-  const x = del && j.status !== "running" && j.id
-    ? `<button type="button" class="x" data-hist-del="${esc(j.id)}" title="${T("hist_delete")}" aria-label="${T("hist_delete")}: ${esc(cleanTitle(j.title))}">×</button>` : "";
-  return `<div class="item ${j.status === "failed" ? "failed" : ""} ${del ? "del" : ""}">${x}
+  return `<div class="item ${j.status === "failed" ? "failed" : ""}">
     <div class="t" title="${esc(j.title)}">${esc(cleanTitle(j.title))}</div>
     <div class="r">${status ? status + " " : ""}${agoText(j.finished || j.started)}</div>
     <div class="s">${T("kind_" + j.kind)}${SEP("colon")}${esc(jobSummary(j))}${j.error ? `<div class="err">${esc(j.error)}</div>` : ""}</div>
@@ -606,13 +636,64 @@ function queue() {
 }
 
 // ---------------- history ----------------
+// ---------------- history: a log grouped by day, transcribe + translate of one episode shown as one entry ----------------
+// "Sherlock (2010) - S03E03 - His Last Vow-afm72" and "Sherlock - S03E03 - His Last Vow" are the same episode
+const episodeKey = t => { const c = cleanTitle(t).toLowerCase(), m = c.match(/s\d{1,2}e\d{1,3}/);
+  return (m ? c.split(m[0])[0].replace(/\(\d{4}\)/, "") + m[0] : c).replace(/[^\p{L}\p{N}]+/gu, ""); };
+function historyEntries(list) {
+  // list is newest first; a translation that starts within an hour after a transcription of the same
+  // episode in the transcribed language was (almost always) made from it
+  const out = [], used = new Set();
+  for (let i = 0; i < list.length; i++) {
+    const j = list[i]; if (used.has(j)) continue;
+    const e = {steps: [j]};
+    if (j.kind === "translate") {
+      const a = list.slice(i + 1, i + 6).find(x => !used.has(x) && x.kind === "transcribe" && x.status !== "failed"
+        && x.language === j.source && episodeKey(x.title) === episodeKey(j.title)
+        && j.started >= (x.finished || x.started) - 60 && j.started - (x.finished || x.started) < 3600);
+      if (a) { used.add(a); e.steps.unshift(a); }
+    }
+    used.add(j); out.push(e);
+  }
+  return out.sort((a, b) => b.steps[0].started - a.steps[0].started);  // rows show the start time, so order by it
+}
+const DAY = t => { const d = new Date(t * 1000); d.setHours(0, 0, 0, 0); return d.getTime(); };
+function dayHeading(ms) {
+  const today = DAY(nowS()), diff = Math.round((today - ms) / 86400000), d = new Date(ms);
+  const date = d.toLocaleDateString(LOC(), {month: "long", day: "numeric", weekday: "short"});
+  const rel = diff === 0 ? cap(T("today")) : diff === 1 ? cap(T("yesterday")) : "";
+  return rel ? `<b>${rel}</b> <span class="faint">${esc(date)}</span>` : `<b>${esc(date)}</b>`;
+}
+function stepLine(j) {
+  const p = jobParts(j), lane = j.kind === "translate" ? "tr" : j.kind === "transcribe" ? "asr" : "det";
+  const st = j.status === "failed" ? "failed" : j.status === "running" ? "running" : "";
+  const right = j.status === "running" ? `<span class="warn">${T("running")}</span>` : j.status === "failed" ? `<span class="bad">${T("failed")}</span>`
+    : j.seconds ? esc(T("took", {t: dur(j.seconds)})) : "";
+  return `<div class="step"><span class="lm ${lane} ${st}" aria-hidden="true"></span><span class="k">${T("kind_" + j.kind)}</span>
+    <span class="sum">${esc(p.bits.join(SEP("clause")))}${p.model ? `<span class="mdl">${esc(p.model)}</span>` : ""}</span>
+    <span class="took">${right}</span></div>${j.error ? `<div class="err">${esc(j.error)}</div>` : ""}`;
+}
 function history() {
   const F = {main: j => j.kind !== "detect-language", tr: j => j.kind === "translate", asr: j => j.kind === "transcribe", det: j => j.kind === "detect-language"};
   const list = [...S.active, ...S.history].filter(F[histFilter]);
-  return `<div class="histbar"><div class="filters" role="group">${[["main", "f_all"], ["tr", "f_tr"], ["asr", "f_asr"], ["det", "f_det"]].map(([k, l]) =>
+  let h = "", day = null;
+  for (const e of historyEntries(list)) {
+    const first = e.steps[0], last = e.steps[e.steps.length - 1], d = DAY(first.started);
+    if (d !== day) { h += `${day === null ? "" : "</div>"}<h3 class="hday">${dayHeading(d)}</h3><div class="hlist">`; day = d; }
+    const ids = e.steps.filter(j => j.status !== "running" && j.id).map(j => j.id).join(" ");
+    const title = (last.kind === "translate" ? last : first).title;  // Bazarr's title is cleaner than the audio file name
+    h += `<div class="hrow ${e.steps.some(j => j.status === "failed") ? "failed" : ""}">
+      <time datetime="${new Date(first.started * 1000).toISOString()}">${hm(new Date(first.started * 1000))}</time>
+      <div class="hb"><div class="t" title="${esc(title)}">${esc(cleanTitle(title))}</div>${e.steps.map(stepLine).join("")}</div>
+      ${ids ? `<button type="button" class="x" data-hist-del="${esc(ids)}" title="${T("hist_delete")}" aria-label="${T("hist_delete")}: ${esc(cleanTitle(title))}">×</button>` : "<span></span>"}
+    </div>`;
+  }
+  h = h ? h + "</div>" : `<p class="hint">${T("empty")}</p>`;
+  return `<div class="filters" role="group">${[["main", "f_all"], ["tr", "f_tr"], ["asr", "f_asr"], ["det", "f_det"]].map(([k, l]) =>
       `<button class="chip ${histFilter === k ? "on" : ""}" data-filter="${k}" aria-pressed="${histFilter === k}">${T(l)}</button>`).join("")}</div>
-      ${S.history.length ? `<button type="button" class="b ghost" data-hist-clear>${T("hist_clear")}</button>` : ""}</div>
-    <div class="list">${list.map(j => jobItem(j, true)).join("") || `<div class="item"><div class="s">${T("empty")}</div></div>`}</div>`;
+    ${h}
+    <div class="hfoot"><span class="faint">${T("hist_keep", {n: S.history_size || 200})}</span>
+      ${S.history.length ? `<button type="button" class="b ghost" data-hist-clear>${T("hist_clear")}</button>` : ""}</div>`;
 }
 
 // ---------------- history: delete one / clear all ----------------
@@ -620,7 +701,7 @@ document.addEventListener("click", async e => {
   const one = e.target.closest("[data-hist-del]"), all = e.target.closest("[data-hist-clear]");
   if (!one && !all) return;
   if (all && !confirm(T("hist_confirm_clear", {n: S.history.length}))) return;
-  const ids = one ? [one.dataset.histDel] : null, keep = S.history;
+  const ids = one ? one.dataset.histDel.split(" ") : null, keep = S.history;
   let nextId = null;
   if (one) {  // keep keyboard focus in the list: move it to the next row's button
     const items = [...document.querySelectorAll("[data-hist-del]")], i = items.indexOf(one);

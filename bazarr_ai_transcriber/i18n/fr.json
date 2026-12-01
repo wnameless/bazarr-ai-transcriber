@@ -98,7 +98,6 @@
   "cues": "{n} sous-titres",
   "calls": "{n} appels",
   "retries": "{n} nouveaux essais",
-  "detected": "{l} détecté",
   "failed": "échec",
   "running": "en cours",
   "took": "durée {t}",
@@ -328,7 +327,10 @@
   "hist_delete": "Supprimer de l'historique",
   "hist_clear": "Vider l'historique",
   "hist_confirm_clear": "Supprimer les {n} tâches de l'historique ? Les tâches en cours ne sont pas concernées.",
-  "hist_cleared": "{n} tâches supprimées"
+  "hist_cleared": "{n} tâches supprimées",
+  "yesterday": "hier",
+  "untitled": "Audio sans titre",
+  "hist_keep": "Seules les {n} dernières tâches sont conservées ; les plus anciennes sont supprimées automatiquement."
  },
  "setup": {
   "intro": "Quatre étapes pour relier ce service à Bazarr. Vous pouvez les relancer à tout moment ; ce qui est déjà configuré est conservé.",

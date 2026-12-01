@@ -98,10 +98,9 @@
   "cues": "{n} 句",
   "calls": "呼叫 {n} 次",
   "retries": "重試 {n} 次",
-  "detected": "偵測為{l}",
   "failed": "失敗",
   "running": "進行中",
-  "took": "花 {t}",
+  "took": "耗時 {t}",
   "empty": "還沒有紀錄。",
   "upd_new": "有新版本 {v}",
   "upd_current": "目前 v{v}",
@@ -328,7 +327,10 @@
   "hist_delete": "從紀錄刪除",
   "hist_clear": "清除全部紀錄",
   "hist_confirm_clear": "刪除全部 {n} 筆紀錄？進行中的工作不受影響。",
-  "hist_cleared": "已刪除 {n} 筆紀錄"
+  "hist_cleared": "已刪除 {n} 筆紀錄",
+  "yesterday": "昨天",
+  "untitled": "未命名的音訊",
+  "hist_keep": "只保留最近 {n} 筆，較舊的會自動刪除。"
  },
  "setup": {
   "intro": "四個步驟把服務接上 Bazarr。隨時可以回來重跑，已設定的項目會沿用。",

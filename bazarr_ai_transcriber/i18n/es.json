@@ -98,7 +98,6 @@
   "cues": "{n} subtítulos",
   "calls": "{n} llamadas",
   "retries": "{n} reintentos",
-  "detected": "detectado: {l}",
   "failed": "fallido",
   "running": "en curso",
   "took": "tardó {t}",
@@ -328,7 +327,10 @@
   "hist_delete": "Eliminar del historial",
   "hist_clear": "Vaciar el historial",
   "hist_confirm_clear": "¿Eliminar los {n} trabajos del historial? Los trabajos en curso no se ven afectados.",
-  "hist_cleared": "{n} trabajos eliminados"
+  "hist_cleared": "{n} trabajos eliminados",
+  "yesterday": "ayer",
+  "untitled": "Audio sin título",
+  "hist_keep": "Solo se conservan los últimos {n} trabajos; los más antiguos se eliminan automáticamente."
  },
  "setup": {
   "intro": "Cuatro pasos para conectar este servicio con Bazarr. Puedes repetirlo cuando quieras; lo que ya está configurado se conserva.",

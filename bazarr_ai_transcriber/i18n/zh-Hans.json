@@ -98,7 +98,6 @@
   "cues": "{n} 句",
   "calls": "调用 {n} 次",
   "retries": "重试 {n} 次",
-  "detected": "检测为{l}",
   "failed": "失败",
   "running": "进行中",
   "took": "耗时 {t}",
@@ -328,7 +327,10 @@
   "hist_delete": "从记录中删除",
   "hist_clear": "清除全部记录",
   "hist_confirm_clear": "删除全部 {n} 条记录？正在运行的任务不受影响。",
-  "hist_cleared": "已删除 {n} 条记录"
+  "hist_cleared": "已删除 {n} 条记录",
+  "yesterday": "昨天",
+  "untitled": "未命名的音频",
+  "hist_keep": "只保留最近 {n} 条，较早的会自动删除。"
  },
  "setup": {
   "intro": "四个步骤把服务接入 Bazarr。随时可以回来重新运行，已设置的项目会保留。",

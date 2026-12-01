@@ -98,7 +98,6 @@
   "cues": "{n} Untertitel",
   "calls": "{n} Aufrufe",
   "retries": "{n} Wiederholungen",
-  "detected": "{l} erkannt",
   "failed": "fehlgeschlagen",
   "running": "läuft",
   "took": "dauerte {t}",
@@ -328,7 +327,10 @@
   "hist_delete": "Aus dem Verlauf löschen",
   "hist_clear": "Verlauf leeren",
   "hist_confirm_clear": "Alle {n} Aufträge aus dem Verlauf löschen? Laufende Aufträge sind nicht betroffen.",
-  "hist_cleared": "{n} Aufträge gelöscht"
+  "hist_cleared": "{n} Aufträge gelöscht",
+  "yesterday": "gestern",
+  "untitled": "Unbenanntes Audio",
+  "hist_keep": "Nur die letzten {n} Aufträge bleiben erhalten, ältere werden automatisch gelöscht."
  },
  "setup": {
   "intro": "Vier Schritte, um diesen Dienst mit Bazarr zu verbinden. Jederzeit erneut ausführbar; Vorhandenes bleibt erhalten.",

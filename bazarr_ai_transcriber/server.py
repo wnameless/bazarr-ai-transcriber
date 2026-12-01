@@ -196,7 +196,7 @@ def create_app(config_path):
             "translate": {"engine": l_cfg["engine"], "model": l_eng.cfg.get("model"), "effort": l_eng.cfg.get("effort"),
                           "available": l_ok, "detail": l_why,
                           "chain": l_eng.status() if isinstance(l_eng, llm.Chain) else None},
-            **jobs.snapshot(),
+            **jobs.snapshot(), "history_size": jobs.history.maxlen,
         }
 
     def auto_status(preview=True):

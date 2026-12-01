@@ -98,7 +98,6 @@
   "cues": "{n} legendas",
   "calls": "{n} chamadas",
   "retries": "{n} novas tentativas",
-  "detected": "detectado: {l}",
   "failed": "falhou",
   "running": "em execução",
   "took": "levou {t}",
@@ -328,7 +327,10 @@
   "hist_delete": "Excluir do histórico",
   "hist_clear": "Limpar histórico",
   "hist_confirm_clear": "Excluir as {n} tarefas do histórico? As tarefas em andamento não são afetadas.",
-  "hist_cleared": "{n} tarefas excluídas"
+  "hist_cleared": "{n} tarefas excluídas",
+  "yesterday": "ontem",
+  "untitled": "Áudio sem título",
+  "hist_keep": "Só as últimas {n} tarefas são mantidas; as mais antigas são excluídas automaticamente."
  },
  "setup": {
   "intro": "Quatro etapas para conectar este serviço ao Bazarr. Execute de novo quando quiser; o que já está configurado é mantido.",

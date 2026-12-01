@@ -98,7 +98,6 @@
   "cues": "{n} cues",
   "calls": "{n} calls",
   "retries": "{n} retries",
-  "detected": "detected {l}",
   "failed": "failed",
   "running": "running",
   "took": "took {t}",
@@ -328,7 +327,10 @@
   "hist_delete": "Delete from history",
   "hist_clear": "Clear history",
   "hist_confirm_clear": "Delete all {n} jobs from the history? Running jobs aren't affected.",
-  "hist_cleared": "Deleted {n} jobs"
+  "hist_cleared": "Deleted {n} jobs",
+  "yesterday": "yesterday",
+  "untitled": "Untitled audio",
+  "hist_keep": "Only the latest {n} jobs are kept; older ones are deleted automatically."
  },
  "setup": {
   "intro": "Four steps to hook this service up to Bazarr. Run it again any time; what's already set is kept.",
