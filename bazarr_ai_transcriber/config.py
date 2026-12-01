@@ -61,7 +61,8 @@ DEFAULTS = {
         "context_lines": 6,
         "retries": 3,
         "glossary": True,
-        "series_glossary": True,  # remember names per series so every episode uses the same ones
+        "series_glossary": True,
+        "check_alignment": True,  # each line echoes the start of its source line; batches out of step are redone  # remember names per series so every episode uses the same ones
         "full_context": False,
         "full_context_max_chars": 60000,
         "quota_fallback": {"enabled": False, "cooldown_minutes": 60, "chain": []},

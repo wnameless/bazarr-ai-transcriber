@@ -1,7 +1,26 @@
 # bazarr-ai-transcriber
 
-Local AI transcription & translation backend for [Bazarr](https://www.bazarr.media/).
-*Unofficial — not affiliated with or endorsed by the Bazarr project.*
+**English** | [繁體中文](README.zh-Hant.md) | [简体中文](README.zh-Hans.md) | [Deutsch](README.de.md) | [Français](README.fr.md) | [Español](README.es.md) | [Português (Brasil)](README.pt-BR.md)
+
+Subtitles for the videos nobody subtitled.
+
+Some shows and films never get subtitles — older TV, small releases, anything in a language
+the subtitle sites don't cover. Bazarr finds nothing and the item stays "missing" forever.
+This service listens to the audio on your own GPU (Whisper, ~17× realtime on an M4 Mac),
+writes subtitles in the spoken language, and can then translate them into the language you
+actually watch in.
+
+- **No subtitle anywhere?** It transcribes the audio locally; the audio never leaves your machine.
+- **Want it in your language?** It translates with an LLM account you already have
+  (the Gemini, Claude or ChatGPT command-line tools, or any OpenAI-compatible API), keeping names
+  consistent across a whole series.
+- **Hands-off.** A nightly job fills in what's still missing after a few days, so human
+  subtitles always get the first chance and replace the AI ones when they appear.
+
+It plugs into [Bazarr](https://www.bazarr.media/) as its Whisper provider and translator;
+Bazarr stays your subtitle manager. *Unofficial — not affiliated with the Bazarr project.*
+
+## How it works
 
 It does **not** manage subtitles itself. Bazarr stays the only subtitle manager (when to
 search, file names, history, upgrades); this service answers two APIs Bazarr already speaks,
@@ -10,11 +29,12 @@ plus an optional nightly job that presses Bazarr's own buttons for you:
 | Bazarr setting | API served here | What it does |
 |---|---|---|
 | Providers → **Whisper** | whisper-asr-webservice: `POST /asr`, `POST /detect-language` | Speech → original-language SRT (Whisper large-v3-turbo), re-segmented into readable cues, hallucinations removed |
-| Subtitles → Translating → **Lingarr** | Lingarr: `POST /api/translate/content` | Translates a subtitle with an LLM: a CLI subscription you already have (Antigravity `agy`, Claude Code, Codex) or any OpenAI-compatible API |
+| Subtitles → Translating → **Lingarr** | Lingarr: `POST /api/translate/content` | Translates a subtitle with an LLM, in batches with a glossary, names remembered per series and a check that every line stays in step |
 | — | nightly gap filler | For items still missing your language after N days: ask Bazarr to translate an existing subtitle, or to fetch a Whisper transcription first |
 
 Bazarr "downloads" the Whisper subtitle like any provider result with a fixed low score, so
-human subtitles always win and replace it when they show up.
+human subtitles always win and replace it when they show up. That low score is also why Bazarr
+never picks it on its own; the nightly gap filler is what turns "missing" into "subtitled".
 
 ## Platforms
 
@@ -130,8 +150,15 @@ English. Language names come from the browser (`Intl.DisplayNames`).
   use fits your plan is between you and the provider — check their terms.
 
 Subtitles are sent in numbered batches (80 cues by default) with a glossary of names built
-once per file. Bigger batches are faster, but models start re-flowing sentences across cues,
-which an id check can't catch.
+once per file. Names chosen for one episode are remembered for the series
+(`series-glossary.json` in the data folder, editable) and reused in the next ones. Each
+translated line also echoes the first words of its source line, so a batch where the model
+re-flowed sentences across cues (every subtitle one line late, which an id check can't catch)
+is redone. Bigger batches are faster but make that re-flowing more likely.
+
+- `codex` defaults to the `luna` tier, which works with a free ChatGPT account.
+- Local OpenAI-compatible servers: if a small model copies the source or pads its answer with
+  whitespace, set `json_mode: object`; for thinking models also set `effort: none`.
 
 ## License
 

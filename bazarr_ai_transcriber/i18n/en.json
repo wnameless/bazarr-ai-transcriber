@@ -204,6 +204,10 @@
     "Remember names per series",
     "Names chosen for earlier episodes are reused, so the whole series stays consistent. Stored in series-glossary.json in the data folder; edit it to fix a wrong name"
    ],
+   "translate.check_alignment": [
+    "Check line alignment",
+    "Each translated line also returns the first words of its source line, so a batch where the model shifted lines (subtitles showing one line late) is caught and redone. Costs a little extra output"
+   ],
    "translate.full_context": [
     "Send the full subtitle with every batch",
     "Slightly better forms of address at the same speed, but uses 5× (episode) to 10–20× (movie) the input"

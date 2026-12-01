@@ -204,6 +204,10 @@
     "Recordar nombres por serie",
     "Los nombres elegidos en episodios anteriores se reutilizan para que toda la serie sea coherente. Se guardan en series-glossary.json, en la carpeta de datos; edita ese archivo para corregir un nombre"
    ],
+   "translate.check_alignment": [
+    "Comprobar la alineación de líneas",
+    "Cada línea traducida devuelve también las primeras palabras de su línea original, así que un lote en el que el modelo desplazó líneas (subtítulos una línea tarde) se detecta y se vuelve a traducir. Genera algo más de salida"
+   ],
    "translate.full_context": [
     "Enviar el subtítulo completo con cada lote",
     "Tratamientos un poco mejores a la misma velocidad, pero usa 5× (episodio) a 10–20× (película) de entrada"

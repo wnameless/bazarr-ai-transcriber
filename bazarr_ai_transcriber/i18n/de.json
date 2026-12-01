@@ -204,6 +204,10 @@
     "Namen pro Serie merken",
     "Für frühere Folgen gewählte Namen werden wiederverwendet, damit die ganze Serie einheitlich bleibt. Gespeichert in series-glossary.json im Datenordner; dort lässt sich ein falscher Name korrigieren"
    ],
+   "translate.check_alignment": [
+    "Zeilenzuordnung prüfen",
+    "Jede übersetzte Zeile gibt auch die ersten Wörter ihrer Originalzeile zurück. So fällt ein Batch auf, in dem das Modell Zeilen verschoben hat (Untertitel eine Zeile zu spät), und wird neu übersetzt. Kostet etwas mehr Ausgabe"
+   ],
    "translate.full_context": [
     "Vollständigen Untertitel mit jedem Batch senden",
     "Etwas bessere Anredeformen bei gleicher Geschwindigkeit, aber 5× (Folge) bis 10–20× (Film) so viel Eingabe"

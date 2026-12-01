@@ -771,7 +771,7 @@ async function loadModels(eng, refresh) {
 const val = p => (p in pending ? pending[p] : SET.values[p]);
 const FIELD = p => SET.fields.find(f => f.path === p);
 const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
-const ADVANCED = new Set(["translate.context_lines", "translate.retries", "translate.timeout", "translate.full_context",
+const ADVANCED = new Set(["translate.check_alignment", "translate.context_lines", "translate.retries", "translate.timeout", "translate.full_context",
   "translate.quota_fallback.cooldown_minutes", "auto.transcribe_timeout", "auto.translate_timeout", "auto.bazarr.url",
   "asr.bin", "asr.device", "asr.model", "asr.hallucination_silence_threshold", "asr.segment.max_chars", "asr.segment.line_chars",
   "asr.segment.latin_max_chars", "asr.segment.latin_line_chars", "asr.segment.max_duration"]);

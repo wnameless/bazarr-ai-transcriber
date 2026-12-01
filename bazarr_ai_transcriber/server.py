@@ -177,7 +177,8 @@ def create_app(config_path):
             t = Translator(engine, c["batch_size"], c["context_lines"], c["retries"], c["glossary"], c["timeout"],
                            progress=lambda **kw: jobs.update(job, **kw), full_context=c.get("full_context", False),
                            full_context_max_chars=c.get("full_context_max_chars", 60000),
-                           known=series_gl.known(title, dst, lines) if per_series else None)
+                           known=series_gl.known(title, dst, lines) if per_series else None,
+                           check_alignment=c.get("check_alignment", True))
             try:
                 out = t.translate(lines, src, dst, title)
                 if per_series:

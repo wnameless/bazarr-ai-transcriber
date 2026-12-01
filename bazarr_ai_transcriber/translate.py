@@ -31,6 +31,16 @@ LINES_SCHEMA = {
         "required": ["id", "text"], "additionalProperties": False}}},
     "required": ["lines"], "additionalProperties": False,
 }
+# with the alignment check each line also echoes the start of its source line ("head"), so a model that
+# re-flows sentences across lines (every translation one cue late) is caught even when the ids still add up
+LINES_SCHEMA_ALIGNED = {
+    "type": "object",
+    "properties": {"lines": {"type": "array", "items": {
+        "type": "object",
+        "properties": {"id": {"type": "integer"}, "head": {"type": "string"}, "text": {"type": "string"}},
+        "required": ["id", "head", "text"], "additionalProperties": False}}},
+    "required": ["lines"], "additionalProperties": False,
+}
 GLOSSARY_SCHEMA = {
     "type": "object",
     "properties": {"terms": {"type": "array", "items": {
@@ -43,13 +53,31 @@ GLOSSARY_SCHEMA = {
 # output (Codex CLI's --output-schema) rejects the schema otherwise; the other engines accept it as is
 
 
+def _norm(t):
+    return "".join(ch for ch in t.lower() if ch.isalnum())
+
+
+def misaligned(batch, heads):
+    """1-based ids whose echoed head doesn't match their own source line, when that looks like a shift
+    rather than the odd sloppy echo: two neighbours in a row, or three anywhere in the batch."""
+    bad = []
+    for i, (line, head) in enumerate(zip(batch, heads), 1):
+        s, h = _norm(line), _norm(head)
+        if not s:  # music notes, dashes: nothing to compare
+            continue
+        if not h or not (s.startswith(h[:6]) or h[:6] in s[:40]):
+            bad.append(i)
+    consecutive = any(b - a == 1 for a, b in zip(bad, bad[1:]))
+    return bad if consecutive or len(bad) >= 3 else []
+
+
 def lang_name(code):
     return LANG_NAMES.get(code) or LANG_NAMES.get((code or "").split("-")[0]) or code
 
 
 class Translator:
     def __init__(self, engine, batch_size=80, context=6, retries=3, glossary=True, timeout=300, progress=None,
-                 full_context=False, full_context_max_chars=60000, known=None):
+                 full_context=False, full_context_max_chars=60000, known=None, check_alignment=True):
         self.engine, self.batch_size, self.context = engine, batch_size, context
         self.retries, self.use_glossary, self.timeout = retries, glossary, timeout
         self.full_context, self.full_context_max_chars = full_context, full_context_max_chars
@@ -59,6 +87,8 @@ class Translator:
         self.last_error = None
         self.models_used = set()
         self._full = ""
+        self.check_alignment = check_alignment
+        self.misaligned = 0  # batches rejected because lines were out of step
         self.known = known or []  # terms fixed by earlier episodes of the series (series_glossary)
         self.new_terms = []       # terms found in this file that weren't known yet
 
@@ -100,18 +130,25 @@ class Translator:
             "- 不要加註解、括號說明或原文。\n"
             + (f"- {SCRIPT_RULE[dst]}。\n" if dst in SCRIPT_RULE else "")
             + "- 名詞對照裡的譯名一定要照用。\n"
+            + ("- head 照抄該行原文最前面的兩三個字（不翻譯），用來核對每行有沒有對齊。\n" if self.check_alignment else "")
             + (f"\n全文原文（只用來理解劇情、人物與稱呼，不要翻譯這部分）：\n{self._full}\n\n" if self._full else "")
             + f"名詞對照：\n{gl}\n\n前文（僅供參考，不用翻）：\n{ctx}\n\n要翻譯的字幕：\n{body}"
         )
-        res = self._ask(prompt, LINES_SCHEMA)
-        got = {}
+        res = self._ask(prompt, LINES_SCHEMA_ALIGNED if self.check_alignment else LINES_SCHEMA)
+        got, heads = {}, {}
         for l in res.get("lines", []):
             try:
                 got[int(l["id"])] = str(l["text"]).strip()
+                heads[int(l["id"])] = str(l.get("head") or "")
             except (KeyError, ValueError, TypeError):
                 continue
         if sorted(got) != list(range(1, len(batch) + 1)):
             raise ValueError(f"id mismatch: expected 1..{len(batch)}, got {len(got)} ids")
+        if self.check_alignment:
+            off = misaligned(batch, [heads[i] for i in range(1, len(batch) + 1)])
+            if off:
+                self.misaligned += 1
+                raise ValueError(f"lines out of step at {', '.join(map(str, off[:5]))}")
         texts = [got[i] for i in range(1, len(batch) + 1)]
         if any(not t for t, s in zip(texts, batch) if s.strip()):
             raise ValueError("empty translation in batch")

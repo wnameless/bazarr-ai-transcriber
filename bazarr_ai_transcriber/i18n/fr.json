@@ -204,6 +204,10 @@
     "Mémoriser les noms par série",
     "Les noms choisis pour les épisodes précédents sont réutilisés, pour que toute la série reste cohérente. Enregistrés dans series-glossary.json, dans le dossier de données ; modifiez ce fichier pour corriger un nom"
    ],
+   "translate.check_alignment": [
+    "Vérifier l'alignement des lignes",
+    "Chaque ligne traduite renvoie aussi les premiers mots de sa ligne d'origine : un lot où le modèle a décalé les lignes (sous-titres affichés une ligne trop tard) est repéré et retraduit. Un peu plus de sortie"
+   ],
    "translate.full_context": [
     "Envoyer le sous-titre complet avec chaque lot",
     "Formes d'adresse un peu meilleures à vitesse égale, mais 5× (épisode) à 10–20× (film) plus de texte en entrée"
