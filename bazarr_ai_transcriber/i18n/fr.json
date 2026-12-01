@@ -142,7 +142,7 @@
   "f": {
    "translate.engine": [
     "Moteur de traduction",
-    "agy = Antigravity (abonnement Gemini), claude = Claude Code, codex = ChatGPT Codex, openai = toute API compatible OpenAI (DeepSeek, Gemini API…)"
+    "agy = Antigravity (compte Google, quota gratuit inclus), claude = Claude Code, codex = ChatGPT Codex (l'offre gratuite suffit), openai = toute API compatible OpenAI (DeepSeek, Gemini API, serveurs locaux…)"
    ],
    "translate.engines.agy.model": [
     "Modèle agy",
@@ -400,9 +400,9 @@
   "e_test": "Tester la traduction",
   "e_ok": "{s} s, {m}",
   "e_desc": {
-   "agy": "Antigravity (abonnement Gemini)",
+   "agy": "Antigravity (compte Google, avec un quota gratuit)",
    "claude": "Claude Code (abonnement Claude)",
-   "codex": "Codex (abonnement ChatGPT)",
+   "codex": "Codex (compte ChatGPT, l'offre gratuite suffit)",
    "openai": "API compatible OpenAI (OpenAI, DeepSeek, Gemini API, Ollama…)"
   },
   "a_url": "URL utilisée par Bazarr pour joindre ce service",
@@ -426,6 +426,7 @@
   "a_changes": "Modifié dans Bazarr :",
   "a_go": "Aller à la vue d'ensemble",
   "need_step1": "Terminez d'abord l'étape 1",
-  "need_target": "Choisissez au moins une langue de sous-titres"
+  "need_target": "Choisissez au moins une langue de sous-titres",
+  "e_auto": "Le moteur par défaut, {d}, n'est pas installé ici : {e}, qui l'est, est sélectionné."
  }
 }

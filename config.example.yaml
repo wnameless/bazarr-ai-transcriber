@@ -79,7 +79,7 @@ translate:
   # effort: low | medium | high (dropped automatically if the model doesn't take it).
   # fallback: tried in order when the model is missing/rejected.
   engines:
-    agy:                # Antigravity CLI subscription (`agy models` lists ids)
+    agy:                # Antigravity CLI, Google account (free tier included; `agy models` lists ids)
       bin: agy          # executable name on PATH, or a full path (same for claude / codex)
       model: "gemini-[0-9]*-hydrogen"
       effort: medium    # measured (590-line ep): hydrogen/medium 199s, best nuance; hydrogen/low 106s, close;
@@ -88,7 +88,7 @@ translate:
     claude:             # Claude Code CLI subscription; aliases sonnet/opus/haiku track the latest
       model: sonnet     # haiku is faster but left English untranslated and mistranslated more in our tests
       effort: medium
-    codex:              # OpenAI Codex CLI subscription (`codex debug models` lists ids)
+    codex:              # OpenAI Codex CLI, ChatGPT account (free plan works; `codex debug models` lists ids)
       model: "gpt-[0-9]*-luna"   # fast, cheap tier; works with a free ChatGPT account
       effort: medium     # medium helps the smaller models most (fewer lines left untranslated)
     openai:             # any OpenAI-compatible API: OpenAI, DeepSeek, Gemini, OpenRouter, Ollama, LiteLLM

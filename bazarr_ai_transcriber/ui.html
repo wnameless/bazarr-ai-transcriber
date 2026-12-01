@@ -1011,7 +1011,13 @@ const mb = n => n == null ? "" : n > 1e9 ? (n / 1e9).toFixed(2) + " GB" : Math.r
 async function loadSetup(st) {
   clearTimeout(timer);
   try { W.st = st || await api("/api/setup"); } catch (e) { toast(e.message, true); return; }
-  if (!W.eng) W.eng = W.st.translate.engine;
+  if (!W.eng) {
+    // keep the configured engine when it's installed; otherwise start on one that is (agy, codex, claude)
+    const E = W.st.translate.engines, conf = W.st.translate.engine;
+    const found = E[conf]?.available ? null : ["agy", "codex", "claude"].find(k => E[k]?.available);
+    W.eng = found || conf;
+    W.engAuto = found ? {from: conf, to: found} : null;
+  }
   if (W.view === null) W.view = W.st.needed ? "steps" : "summary";
   loadLangs().then(() => renderSetup());
   renderTabs(); renderSetup();
@@ -1077,7 +1083,9 @@ function renderSetup() {
       <span style="flex:1"></span><button class="b" data-wstep="1">${wt("back")}</button><button class="b pri" data-wstep="3">${wt("next")}</button></div>${msg("probe")}`;
   } else if (W.step === 3) {
     const E = st.translate.engines, e = W.eng, cur = E[e] || {};
-    h += `<p class="hint" style="margin:0 0 10px">${wt("e_pick")}</p><div class="engines">`
+    h += `<p class="hint" style="margin:0 0 10px">${wt("e_pick")}</p>`
+      + (W.engAuto && W.engAuto.to === e ? `<p class="hint" style="margin:-4px 0 10px">${esc(wt("e_auto", {d: W.engAuto.from, e}))}</p>` : "")
+      + `<div class="engines">`
       + Object.keys(E).map(k => `<label class="${k === e ? "on" : ""}">
           <input type="radio" name="w-eng" value="${k}" ${k === e ? "checked" : ""}> <b>${k}</b>
           <div class="hint">${esc(wt("e_desc")[k] || "")}</div>

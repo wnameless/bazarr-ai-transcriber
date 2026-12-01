@@ -142,7 +142,7 @@
   "f": {
    "translate.engine": [
     "翻译引擎",
-    "agy＝Antigravity（Gemini 订阅）、claude＝Claude Code、codex＝ChatGPT Codex、openai＝任意 OpenAI 兼容 API（DeepSeek、Gemini API…）"
+    "agy＝Antigravity（Google 账号，有免费额度）、claude＝Claude Code、codex＝ChatGPT Codex（免费版也可以）、openai＝任何 OpenAI 兼容 API（DeepSeek、Gemini API、本地服务器…）"
    ],
    "translate.engines.agy.model": [
     "agy 模型",
@@ -400,9 +400,9 @@
   "e_test": "测试翻译",
   "e_ok": "{s} 秒，{m}",
   "e_desc": {
-   "agy": "Antigravity（Gemini 订阅）",
+   "agy": "Antigravity（Google 账号，有免费额度）",
    "claude": "Claude Code（Claude 订阅）",
-   "codex": "Codex（ChatGPT 订阅）",
+   "codex": "Codex（ChatGPT 账号，免费版也可以）",
    "openai": "OpenAI 兼容 API（OpenAI、DeepSeek、Gemini API、Ollama…）"
   },
   "a_url": "Bazarr 访问本服务的地址",
@@ -426,7 +426,8 @@
   "a_changes": "Bazarr 上修改了：",
   "a_go": "前往概览",
   "need_step1": "请先完成第 1 步",
-  "need_target": "至少选择一种字幕语言"
+  "need_target": "至少选择一种字幕语言",
+  "e_auto": "默认的 {d} 在这台机器上没有安装，已先为你选择已安装的 {e}。"
  },
  "lang_short": {
   "zt": "繁中",

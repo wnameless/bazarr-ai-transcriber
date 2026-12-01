@@ -142,7 +142,7 @@
   "f": {
    "translate.engine": [
     "Mecanismo de tradução",
-    "agy = Antigravity (assinatura Gemini), claude = Claude Code, codex = ChatGPT Codex, openai = qualquer API compatível com OpenAI (DeepSeek, Gemini API…)"
+    "agy = Antigravity (conta Google, com cota gratuita), claude = Claude Code, codex = ChatGPT Codex (o plano gratuito serve), openai = qualquer API compatível com OpenAI (DeepSeek, Gemini API, servidores locais…)"
    ],
    "translate.engines.agy.model": [
     "Modelo do agy",
@@ -400,9 +400,9 @@
   "e_test": "Testar tradução",
   "e_ok": "{s}s, {m}",
   "e_desc": {
-   "agy": "Antigravity (assinatura Gemini)",
+   "agy": "Antigravity (conta Google, com cota gratuita)",
    "claude": "Claude Code (assinatura Claude)",
-   "codex": "Codex (assinatura ChatGPT)",
+   "codex": "Codex (conta ChatGPT, o plano gratuito serve)",
    "openai": "API compatível com OpenAI (OpenAI, DeepSeek, Gemini API, Ollama…)"
   },
   "a_url": "URL que o Bazarr usa para acessar este serviço",
@@ -426,6 +426,7 @@
   "a_changes": "Alterado no Bazarr:",
   "a_go": "Ir para a visão geral",
   "need_step1": "Conclua a etapa 1 primeiro",
-  "need_target": "Escolha pelo menos um idioma de legenda"
+  "need_target": "Escolha pelo menos um idioma de legenda",
+  "e_auto": "O mecanismo padrão, {d}, não está instalado aqui, então foi selecionado o {e}, que está."
  }
 }

@@ -142,7 +142,7 @@
   "f": {
    "translate.engine": [
     "翻譯引擎",
-    "agy＝Antigravity（Gemini 訂閱）、claude＝Claude Code、codex＝ChatGPT Codex、openai＝任何 OpenAI 相容 API（DeepSeek、Gemini API…）"
+    "agy＝Antigravity（Google 帳號，有免費額度）、claude＝Claude Code、codex＝ChatGPT Codex（免費版也可以）、openai＝任何 OpenAI 相容 API（DeepSeek、Gemini API、本機伺服器…）"
    ],
    "translate.engines.agy.model": [
     "agy 模型",
@@ -400,9 +400,9 @@
   "e_test": "測試翻譯",
   "e_ok": "{s} 秒，{m}",
   "e_desc": {
-   "agy": "Antigravity（Gemini 訂閱）",
+   "agy": "Antigravity（Google 帳號，有免費額度）",
    "claude": "Claude Code（Claude 訂閱）",
-   "codex": "Codex（ChatGPT 訂閱）",
+   "codex": "Codex（ChatGPT 帳號，免費版也可以）",
    "openai": "OpenAI 相容 API（OpenAI、DeepSeek、Gemini API、Ollama…）"
   },
   "a_url": "Bazarr 連到本服務的網址",
@@ -426,7 +426,8 @@
   "a_changes": "Bazarr 上改了：",
   "a_go": "前往總覽",
   "need_step1": "請先完成第 1 步",
-  "need_target": "至少選一個字幕語言"
+  "need_target": "至少選一個字幕語言",
+  "e_auto": "預設的 {d} 在這台沒安裝，先幫你選了已安裝的 {e}。"
  },
  "lang_short": {
   "zt": "繁中",
