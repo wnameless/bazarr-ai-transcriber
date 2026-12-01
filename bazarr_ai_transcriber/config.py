@@ -61,6 +61,7 @@ DEFAULTS = {
         "context_lines": 6,
         "retries": 3,
         "glossary": True,
+        "series_glossary": True,  # remember names per series so every episode uses the same ones
         "full_context": False,
         "full_context_max_chars": 60000,
         "quota_fallback": {"enabled": False, "cooldown_minutes": 60, "chain": []},
@@ -69,8 +70,8 @@ DEFAULTS = {
         "engines": {
             "agy": {"bin": "agy", "model": "gemini-[0-9]*-hydrogen", "effort": "medium",
                     "fallback": ["gemini-[0-9]*-flash"]},
-            "claude": {"bin": "claude", "model": "sonnet", "effort": "low", "fallback": []},
-            "codex": {"bin": "codex", "model": "gpt-[0-9]*-luna", "effort": "low", "fallback": []},
+            "claude": {"bin": "claude", "model": "sonnet", "effort": "medium", "fallback": []},
+            "codex": {"bin": "codex", "model": "gpt-[0-9]*-luna", "effort": "medium", "fallback": []},
             "openai": {"base_url": "https://api.openai.com/v1", "api_key_env": "OPENAI_API_KEY",
                        "model": "gpt-4o-mini", "effort": None, "fallback": []},
         },

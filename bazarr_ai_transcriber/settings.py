@@ -40,6 +40,7 @@ FIELDS = [
     ("translate.context_lines", "int", {"min": 0, "max": 50}),
     ("translate.retries", "int", {"min": 1, "max": 10}),
     ("translate.glossary", "bool", {}),
+    ("translate.series_glossary", "bool", {}),
     ("translate.full_context", "bool", {}),
     ("translate.timeout", "int", {"min": 30, "max": 3600}),
     ("translate.quota_fallback.enabled", "bool", {}),

@@ -22,6 +22,7 @@ from .auto import Auto
 from .config import Config
 from .jobs import Jobs
 from .segment import to_srt
+from .series_glossary import SeriesGlossary
 from .translate import Translator
 
 log = logging.getLogger("bazarr_ai_transcriber")
@@ -30,6 +31,7 @@ log = logging.getLogger("bazarr_ai_transcriber")
 def create_app(config_path):
     cfg = Config(config_path)
     jobs = Jobs(os.path.join(cfg.data_dir, "history.json"), cfg.get()["history_size"])
+    series_gl = SeriesGlossary(os.path.join(cfg.data_dir, "series-glossary.json"))
     tr_slots = threading.BoundedSemaphore(max(1, int(cfg.get()["translate"]["max_concurrent_jobs"])))
     auto = Auto(cfg, os.path.join(cfg.data_dir, "auto.json"))
     auto.jobs = jobs
@@ -170,11 +172,16 @@ def create_app(config_path):
                          lines=len(items), subtitle=os.path.basename(body.get("sourceSubtitlePath") or ""))
         jobs.update(job, stage="waiting for a slot")
         with tr_slots:
+            per_series = c["glossary"] and c.get("series_glossary", True)
+            lines = [x["line"] for x in items]
             t = Translator(engine, c["batch_size"], c["context_lines"], c["retries"], c["glossary"], c["timeout"],
                            progress=lambda **kw: jobs.update(job, **kw), full_context=c.get("full_context", False),
-                           full_context_max_chars=c.get("full_context_max_chars", 60000))
+                           full_context_max_chars=c.get("full_context_max_chars", 60000),
+                           known=series_gl.known(title, dst, lines) if per_series else None)
             try:
-                out = t.translate([x["line"] for x in items], src, dst, title)
+                out = t.translate(lines, src, dst, title)
+                if per_series:
+                    series_gl.add(title, dst, t.new_terms)
                 jobs.finish(job, calls=t.calls, failed_attempts=t.failed_attempts, model=", ".join(sorted(t.models_used)))
             except Exception as e:
                 log.exception("translation failed")

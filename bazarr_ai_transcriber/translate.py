@@ -19,6 +19,9 @@ TARGET_STYLE = {"zh-TW": "台灣繁體中文（台灣用語、口語自然、精
                 "zh-CN": "簡體中文（中國大陸用語、口語自然、精簡，適合字幕閱讀）"}
 
 GLOSSARY_STYLE = {"zh-TW": "台灣慣用的", "zh-CN": "中國大陸慣用的"}
+# Japanese names keep their kanji, but in the target script: models tend to copy 亜樹 instead of 亞樹
+SCRIPT_RULE = {"zh-TW": "日文漢字要改成台灣繁體字形（例如 亜→亞、沢→澤、桜→櫻、浜→濱）",
+               "zh-CN": "日文漢字要改成簡體字形（例如 亜→亚、沢→泽、桜→樱、浜→滨）"}
 
 LINES_SCHEMA = {
     "type": "object",
@@ -46,7 +49,7 @@ def lang_name(code):
 
 class Translator:
     def __init__(self, engine, batch_size=80, context=6, retries=3, glossary=True, timeout=300, progress=None,
-                 full_context=False, full_context_max_chars=60000):
+                 full_context=False, full_context_max_chars=60000, known=None):
         self.engine, self.batch_size, self.context = engine, batch_size, context
         self.retries, self.use_glossary, self.timeout = retries, glossary, timeout
         self.full_context, self.full_context_max_chars = full_context, full_context_max_chars
@@ -56,6 +59,8 @@ class Translator:
         self.last_error = None
         self.models_used = set()
         self._full = ""
+        self.known = known or []  # terms fixed by earlier episodes of the series (series_glossary)
+        self.new_terms = []       # terms found in this file that weren't known yet
 
     def _ask(self, prompt, schema):
         self.calls += 1
@@ -64,17 +69,23 @@ class Translator:
         return data
 
     def glossary(self, lines, src, dst, title):
+        """known terms + new ones the model finds in this file (self.new_terms)."""
         sample = "\n".join(l.replace("\n", " ") for l in lines)[:30000]
+        fixed = ("以下譯名在同一部劇之前的集數已經用過，這次不用再列出：\n"
+                 + "\n".join(f"- {t['source']} → {t['target']}" for t in self.known) + "\n\n") if self.known else ""
         prompt = (f"以下是《{title}》的{lang_name(src)}字幕全文（可能是語音辨識產生，會有錯字）。"
                   f"請找出反覆出現的人名、地名、稱謂與專有名詞，給出{GLOSSARY_STYLE.get(dst, lang_name(dst) + '的常用')}譯名"
                   + ("（日文漢字名保留漢字，韓文名用常見漢字或音譯）" if dst.startswith("zh") else "")
-                  + "。最多 40 個，只列有把握的。\n\n" + sample)
+                  + (f"；{SCRIPT_RULE[dst]}" if dst in SCRIPT_RULE else "")
+                  + "。最多 40 個，只列有把握的。\n\n" + fixed + sample)
         try:
             terms = self._ask(prompt, GLOSSARY_SCHEMA).get("terms", [])
-            return [t for t in terms if t.get("source") and t.get("target")][:40]
         except Exception as e:
-            log.warning("glossary failed, continuing without it: %s", e)
-            return []
+            log.warning("glossary failed, continuing with the known terms only: %s", e)
+            return list(self.known)
+        have = {t["source"].lower() for t in self.known}
+        self.new_terms = [t for t in terms if t.get("source") and t.get("target") and t["source"].lower() not in have][:40]
+        return list(self.known) + self.new_terms
 
     def _batch(self, batch, context, glossary, src, dst, title):
         gl = "\n".join(f"- {t['source']} → {t['target']}" for t in glossary) or "（無）"
@@ -87,6 +98,8 @@ class Translator:
             "- 原文可能是語音辨識結果，會有錯字或斷句不完整，請依上下文推測合理意思；只有語助詞或雜音的就簡短意譯。\n"
             "- 原文裡的「 / 」代表換行，譯文可以用「 / 」保留換行或合成一行。\n"
             "- 不要加註解、括號說明或原文。\n"
+            + (f"- {SCRIPT_RULE[dst]}。\n" if dst in SCRIPT_RULE else "")
+            + "- 名詞對照裡的譯名一定要照用。\n"
             + (f"\n全文原文（只用來理解劇情、人物與稱呼，不要翻譯這部分）：\n{self._full}\n\n" if self._full else "")
             + f"名詞對照：\n{gl}\n\n前文（僅供參考，不用翻）：\n{ctx}\n\n要翻譯的字幕：\n{body}"
         )
@@ -133,7 +146,7 @@ class Translator:
         """lines: list of cue texts (\\n inside a cue allowed) -> list of translated texts, same length."""
         if self.use_glossary and len(lines) > 20:
             self.progress(stage="glossary", total=len(lines), done=0)
-        glossary = self.glossary(lines, src, dst, title) if self.use_glossary and len(lines) > 20 else []
+        glossary = (self.glossary(lines, src, dst, title) if len(lines) > 20 else list(self.known)) if self.use_glossary else []
         if self.full_context and len(lines) > self.batch_size:
             self._full = "\n".join(l.replace("\n", " ") for l in lines)[: self.full_context_max_chars]
         self.progress(stage="translating", total=len(lines), done=0,

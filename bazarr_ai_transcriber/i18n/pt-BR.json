@@ -200,6 +200,10 @@
     "Glossário",
     "Varre a legenda inteira antes em busca de nomes e formas de tratamento, para que todos os lotes os traduzam do mesmo jeito"
    ],
+   "translate.series_glossary": [
+    "Lembrar nomes por série",
+    "Os nomes escolhidos nos episódios anteriores são reutilizados, para a série inteira ficar consistente. Ficam em series-glossary.json, na pasta de dados; edite esse arquivo para corrigir um nome"
+   ],
    "translate.full_context": [
     "Enviar a legenda completa com cada lote",
     "Formas de tratamento um pouco melhores na mesma velocidade, mas usa 5× (episódio) a 10–20× (filme) mais entrada"

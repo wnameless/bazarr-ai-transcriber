@@ -200,6 +200,10 @@
     "Glossaire",
     "Relever d'abord les noms et formes d'adresse dans tout le sous-titre, pour que chaque lot les traduise de la même façon"
    ],
+   "translate.series_glossary": [
+    "Mémoriser les noms par série",
+    "Les noms choisis pour les épisodes précédents sont réutilisés, pour que toute la série reste cohérente. Enregistrés dans series-glossary.json, dans le dossier de données ; modifiez ce fichier pour corriger un nom"
+   ],
    "translate.full_context": [
     "Envoyer le sous-titre complet avec chaque lot",
     "Formes d'adresse un peu meilleures à vitesse égale, mais 5× (épisode) à 10–20× (film) plus de texte en entrée"

@@ -45,6 +45,8 @@ translate:
   context_lines: 6      # previous cues sent as context (not translated)
   retries: 3            # per batch, then the batch is split in half
   glossary: true        # build a name/term glossary once per file
+  series_glossary: true # remember those names per series (data_dir/series-glossary.json, editable)
+                        # so later episodes reuse them
   full_context: false   # also send the whole source subtitle with every batch: slightly better names /
                         # terms of address, same speed -- but input grows with length x batches:
                         # ~5x for a 55-min episode, ~10x for a 2h movie, up to ~20x for long English
@@ -80,11 +82,11 @@ translate:
                         # neon/low 228s; neon/high ~24 min
       fallback: ["gemini-[0-9]*-flash"]   # used when the model is missing/rejected (not for quota)
     claude:             # Claude Code CLI subscription; aliases sonnet/opus/haiku track the latest
-      model: sonnet
-      effort: low
+      model: sonnet     # haiku is faster but left English untranslated and mistranslated more in our tests
+      effort: medium
     codex:              # OpenAI Codex CLI subscription (`codex debug models` lists ids)
-      model: "gpt-[0-9]*-luna"
-      effort: low
+      model: "gpt-[0-9]*-luna"   # fast, cheap tier; works with a free ChatGPT account
+      effort: medium     # medium helps the smaller models most (fewer lines left untranslated)
     openai:             # any OpenAI-compatible API: OpenAI, DeepSeek, Gemini, OpenRouter, Ollama, LiteLLM
       base_url: https://api.deepseek.com/v1
       api_key_env: DEEPSEEK_API_KEY   # read from the environment, never stored here
