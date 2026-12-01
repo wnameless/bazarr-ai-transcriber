@@ -264,7 +264,7 @@ class Setup:
         ok, why = e.available()
         if not ok:
             raise SetupError(why)
-        first = (as_list(self.cfg.get()["auto"]["target_language"]) or ["zt"])[0]
+        first = (as_list(self.cfg.get()["auto"]["target_language"]) or ["en"])[0]
         target = BAZARR_TO_TARGET.get(first, first)
         lines = ["Good morning. Did you sleep well?", "Let's meet at the station tomorrow."]
         t = Translator(e, batch_size=10, context=0, retries=1, glossary=False, timeout=180)

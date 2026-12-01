@@ -100,9 +100,9 @@ auto:
   time: "03:00"              # local time, once a day
   wait_days: 7
   max_per_run: 5             # items per run (each can mean minutes of GPU + LLM time)
-  target_language: [zt]      # Bazarr codes, one or several: zt = Traditional Chinese, zh = Simplified, en, ja ...
+  target_language: [en]      # Bazarr codes, one or several: en, es, ja, zt = Traditional Chinese, zh = Simplified ...
                              # (each must be enabled in Bazarr and in the item's language profile)
-  source_priority: [en, ko, ja]   # which existing subtitle to translate from
+  source_priority: [ja, ko, zh, zt]   # which existing subtitle to translate from, first match wins
   skip_source_languages: []       # never translate from these, e.g. [zh] when another tool converts zh -> zt
   transcribe: true           # no subtitle at all -> Whisper (original audio language) first
   transcribe_timeout: 7200   # seconds to wait for Bazarr's Whisper download
