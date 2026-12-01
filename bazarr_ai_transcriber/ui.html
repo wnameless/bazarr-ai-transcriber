@@ -158,6 +158,7 @@ button.b.pri:disabled{background:transparent;border-color:var(--line2);color:var
 .hrow:hover .x,.hrow .x:focus-visible{opacity:1}
 .hrow .x:hover{color:var(--ink);background:var(--raise)}
 @media (hover:none){.hrow .x{opacity:1}}
+.upd{margin-top:14px;padding-top:14px;border-top:1px solid var(--line);display:grid;gap:8px;font-size:13.5px}
 .hfoot{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:18px;font-size:13px}
 .hfoot .b.ghost:hover{color:var(--bad)}
 .filters{display:flex;gap:6px;margin:0 0 12px;flex-wrap:wrap}
@@ -464,7 +465,8 @@ document.addEventListener("click", async e => {
   try {
     const r = await fetch("/api/update/apply", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({tag: b.dataset.update})});
     const j = await r.json(); if (!j.ok) throw new Error(j.error);
-    S.update.progress = {state: "running", tag: b.dataset.update, message: "starting", time: nowS()}; render();
+    if (S && S.update) S.update.progress = {state: "running", tag: b.dataset.update, message: "starting", time: nowS()};
+    if (tab !== "overview") go("overview"); else render();
   } catch (err) { toast(err.message, true); b.disabled = false; }
   clearTimeout(timer); timer = setTimeout(poll, 1500);
 });
@@ -761,6 +763,7 @@ async function loadSettings(keep) {
   if (!keep) pending = {};
   renderTabs(); renderSettings();
   for (const eng of ["agy", "claude", "codex", "openai"]) loadModels(eng);
+  loadUpd();
   if (!LCAT) loadLangs().then(() => { if (tab === "settings") renderSettings(); });
 }
 async function loadModels(eng, refresh) {
@@ -838,6 +841,7 @@ function renderSettings() {
     h += `<h2>${T(g)}</h2><div class="sect"><div class="set">${mainHtml}</div>`;
     if (others.length) h += `<details class="adv" id="others" ${openOthers ? "open" : ""}><summary>${T("other_engines")}</summary><div class="set">${others.map(fieldHtml).join("")}</div></details>`;
     if (adv.length) h += `<details class="adv" data-g="${g}" ${openAdv.has(g) ? "open" : ""}><summary>${T("advanced", {n: adv.length})}</summary><div class="set">${adv.map(fieldHtml).join("")}</div></details>`;
+    if (g === "g_update") h += `<div id="upd-panel" class="upd">${updPanel()}</div>`;
     h += `</div>`;
   }
   h += `<p class="hint" style="margin-top:34px">${T("settings_note", {p: esc(SET.path)})}</p>`;
@@ -845,6 +849,36 @@ function renderSettings() {
   $("#main").innerHTML = h;
   saveBar();
 }
+// ---------------- settings: manual update check / install ----------------
+let UPD = null, updBusy = false;
+function updPanel() {
+  if (!UPD) return "";
+  const u = UPD, l = u.latest;
+  const when = u.checked ? T("upd_checked", {t: agoText(u.checked)}) : T("upd_never");
+  let state = "";
+  if (u.available) {
+    state = `<div class="row"><b>${T("upd_new", {v: esc(l.name)})}</b>
+        ${u.can_update ? `<button class="b pri" data-update="${esc(l.tag)}">${T("upd_btn", {v: esc(l.tag)})}</button>` : ""}
+        ${l.url ? `<a href="${esc(l.url)}" target="_blank" rel="noopener">${T("upd_notes")}</a>` : ""}</div>`
+      + (u.can_update ? "" : `<div class="hint">${T("upd_manual")} ${esc(u.blocker)}</div>`);
+  } else if (u.error_code) {
+    state = `<div class="${u.error_code === "failed" ? "bad" : "dim"}">${esc(T("upd_err_" + u.error_code, {e: u.error || ""}))}</div>`;
+  } else if (l) {
+    state = `<div class="ok">${T("upd_uptodate", {v: esc(l.tag)})}</div>`;
+  }
+  return `<div class="spread"><div>${T("upd_version", {v: esc(u.current)})} <span class="faint">${when}</span></div>
+      <button type="button" class="b" data-upd-check ${updBusy ? "disabled" : ""}>${updBusy ? T("upd_checking") : T("upd_check")}</button></div>${state}`;
+}
+const drawUpd = () => { const el = document.getElementById("upd-panel"); if (el) el.innerHTML = updPanel(); };
+async function loadUpd() { try { UPD = await api("/api/update"); drawUpd(); } catch (e) {} }
+document.addEventListener("click", async e => {
+  if (!e.target.closest("[data-upd-check]")) return;
+  updBusy = true; drawUpd();
+  try { UPD = await api("/api/update/check", {method: "POST", body: "{}"}); }
+  catch (err) { toast(err.message, true); }
+  updBusy = false; drawUpd();
+});
+
 function saveBar() {
   const n = Object.keys(pending).filter(p => !same(pending[p], SET.values[p])).length;
   $("#savebar").hidden = tab !== "settings" || !n;

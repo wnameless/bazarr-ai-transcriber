@@ -341,7 +341,16 @@
   "hist_keep": "只保留最近 {n} 条，较早的会自动删除。",
   "opt:translate.check_alignment:auto": "自动（仅用于 OpenAI 兼容引擎）",
   "opt:translate.check_alignment:on": "始终开启",
-  "opt:translate.check_alignment:off": "关闭"
+  "opt:translate.check_alignment:off": "关闭",
+  "upd_version": "当前版本 v{v}",
+  "upd_checked": "上次检查：{t}",
+  "upd_never": "还没检查过",
+  "upd_check": "立即检查",
+  "upd_checking": "检查中…",
+  "upd_uptodate": "已是最新版（最新正式版 {v}）",
+  "upd_err_no_repo": "没有可检查的 GitHub 仓库：这个文件夹没有 git remote origin，也没有设置 update.repo。",
+  "upd_err_no_releases": "GitHub 上找不到正式版本：还没发布过，或仓库是私有的。",
+  "upd_err_failed": "检查失败：{e}"
  },
  "setup": {
   "intro": "四个步骤把服务接入 Bazarr。随时可以回来重新运行，已设置的项目会保留。",

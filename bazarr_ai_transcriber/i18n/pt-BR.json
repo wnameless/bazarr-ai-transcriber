@@ -341,7 +341,16 @@
   "hist_keep": "Só as últimas {n} tarefas são mantidas; as mais antigas são excluídas automaticamente.",
   "opt:translate.check_alignment:auto": "Automático (só mecanismo compatível com OpenAI)",
   "opt:translate.check_alignment:on": "Sempre",
-  "opt:translate.check_alignment:off": "Desativada"
+  "opt:translate.check_alignment:off": "Desativada",
+  "upd_version": "Versão v{v}",
+  "upd_checked": "verificado {t}",
+  "upd_never": "ainda não verificado",
+  "upd_check": "Verificar agora",
+  "upd_checking": "Verificando…",
+  "upd_uptodate": "Atualizado ({v} é a versão mais recente)",
+  "upd_err_no_repo": "Não há repositório do GitHub para verificar: esta pasta não tem git remote “origin” e update.repo não está definido.",
+  "upd_err_no_releases": "Nenhuma versão encontrada no GitHub: ainda não foi publicada nenhuma ou o repositório é privado.",
+  "upd_err_failed": "A verificação falhou: {e}"
  },
  "setup": {
   "intro": "Quatro etapas para conectar este serviço ao Bazarr. Execute de novo quando quiser; o que já está configurado é mantido.",

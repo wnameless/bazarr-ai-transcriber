@@ -341,7 +341,16 @@
   "hist_keep": "Only the latest {n} jobs are kept; older ones are deleted automatically.",
   "opt:translate.check_alignment:auto": "Auto (OpenAI-compatible engine only)",
   "opt:translate.check_alignment:on": "Always",
-  "opt:translate.check_alignment:off": "Off"
+  "opt:translate.check_alignment:off": "Off",
+  "upd_version": "Version v{v}",
+  "upd_checked": "checked {t}",
+  "upd_never": "not checked yet",
+  "upd_check": "Check now",
+  "upd_checking": "Checking…",
+  "upd_uptodate": "Up to date ({v} is the latest release)",
+  "upd_err_no_repo": "No GitHub repository to check: this folder has no git remote 'origin' and update.repo isn't set.",
+  "upd_err_no_releases": "No release found on GitHub. Either none has been published yet or the repository is private.",
+  "upd_err_failed": "The check failed: {e}"
  },
  "setup": {
   "intro": "Four steps to hook this service up to Bazarr. Run it again any time; what's already set is kept.",

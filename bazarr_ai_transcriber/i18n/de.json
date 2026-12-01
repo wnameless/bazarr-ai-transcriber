@@ -341,7 +341,16 @@
   "hist_keep": "Nur die letzten {n} Aufträge bleiben erhalten, ältere werden automatisch gelöscht.",
   "opt:translate.check_alignment:auto": "Automatisch (nur OpenAI-kompatible Engine)",
   "opt:translate.check_alignment:on": "Immer",
-  "opt:translate.check_alignment:off": "Aus"
+  "opt:translate.check_alignment:off": "Aus",
+  "upd_version": "Version v{v}",
+  "upd_checked": "geprüft {t}",
+  "upd_never": "noch nicht geprüft",
+  "upd_check": "Jetzt prüfen",
+  "upd_checking": "Wird geprüft …",
+  "upd_uptodate": "Aktuell ({v} ist die neueste Version)",
+  "upd_err_no_repo": "Kein GitHub-Repository zum Prüfen: Dieser Ordner hat kein git remote „origin“ und update.repo ist nicht gesetzt.",
+  "upd_err_no_releases": "Auf GitHub wurde kein Release gefunden: Es wurde noch keins veröffentlicht oder das Repository ist privat.",
+  "upd_err_failed": "Prüfung fehlgeschlagen: {e}"
  },
  "setup": {
   "intro": "Vier Schritte, um diesen Dienst mit Bazarr zu verbinden. Jederzeit erneut ausführbar; Vorhandenes bleibt erhalten.",

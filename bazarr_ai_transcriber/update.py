@@ -63,6 +63,7 @@ class Updater:
         self.latest = None       # {"tag","name","notes","url","published"}
         self.checked = None
         self.error = None
+        self.error_code = None  # no_repo | no_releases | failed, for the page to word in its language
         self._lock = threading.Lock()
         threading.Thread(target=self._loop, daemon=True, name="update-check").start()
 
@@ -116,7 +117,7 @@ class Updater:
     def check(self):
         repo = self.repo()
         if not repo:
-            self.error = "no GitHub repository (git remote 'origin' or update.repo)"
+            self.error, self.error_code = "no GitHub repository (git remote 'origin' or update.repo)", "no_repo"
             return self.status()
         req = urllib.request.Request(f"{self.c()['api'].rstrip('/')}/repos/{repo}/releases/latest",
                                      headers={"Accept": "application/vnd.github+json",
@@ -127,11 +128,13 @@ class Updater:
             self.latest = {"tag": rel["tag_name"], "name": rel.get("name") or rel["tag_name"],
                            "notes": (rel.get("body") or "")[:4000], "url": rel.get("html_url"),
                            "published": rel.get("published_at")}
-            self.error = None
+            self.error = self.error_code = None
         except urllib.error.HTTPError as e:
+            # 404 also for a private repository: the check is unauthenticated
             self.error = "no releases published yet" if e.code == 404 else f"GitHub answered HTTP {e.code}"
+            self.error_code = "no_releases" if e.code == 404 else "failed"
         except Exception as e:
-            self.error = f"update check failed: {e}"
+            self.error, self.error_code = f"update check failed: {e}", "failed"
         self.checked = time.time()
         return self.status()
 
@@ -144,7 +147,7 @@ class Updater:
     def status(self):
         avail = bool(self.latest and newer(self.latest["tag"], __version__))
         return {"current": __version__, "repo": self.repo(), "latest": self.latest, "available": avail,
-                "checked": self.checked, "error": self.error, "can_update": self.blocker() is None,
+                "checked": self.checked, "error": self.error, "error_code": self.error_code, "can_update": self.blocker() is None,
                 "blocker": self.blocker(), "progress": self.progress(), "enabled": bool(self.c()["check"])}
 
     # ---------------- apply ----------------
