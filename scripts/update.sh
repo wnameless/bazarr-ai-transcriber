@@ -16,7 +16,7 @@ put() {  # put state message
   mv "$status.tmp" "$status"
   echo "[$1] $2"
 }
-port() { grep -E '^PORT=' "$cfgdir/install.env" 2>/dev/null | cut -d= -f2 || echo 9000; }
+port() { grep -E '^PORT=' "$cfgdir/install.env" 2>/dev/null | cut -d= -f2 || echo 6769; }
 healthy() {  # healthy <version> : the service answers and reports that version
   for _ in $(seq 1 60); do
     v=$(curl -fsS "http://127.0.0.1:$(port)/healthz" 2>/dev/null | sed -n 's/.*"version": *"\([^"]*\)".*/\1/p')

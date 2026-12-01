@@ -82,7 +82,7 @@ Opções de mecanismo Whisper (o instalador detecta a GPU e sugere uma):
 | `faster-whisper` | só CPU | cerca de 3× o tempo real em 9 núcleos de CPU; o whisper.cpp na CPU fez cerca de 1,4× |
 | `skip` | só tradução | |
 
-Depois abra <http://127.0.0.1:9000/>: numa instalação nova, o **Assistente** de configuração abre sozinho.
+Depois abra <http://127.0.0.1:6769/>: numa instalação nova, o **Assistente** de configuração abre sozinho.
 
 1. **Bazarr**: URL + chave de API, testadas na hora (a chave vai para um arquivo com chmod 600, não para a configuração).
 2. **Whisper**: verifica o `whisper-cli`, baixa o modelo mostrando o progresso, faz uma execução de teste
@@ -94,6 +94,8 @@ Depois abra <http://127.0.0.1:9000/>: numa instalação nova, o **Assistente** d
    está em outra máquina; nunca um endereço público), ativa o provedor Whisper e o tradutor Lingarr do Bazarr
    com essa URL e define o idioma de destino e o horário do preenchimento noturno. Se este serviço precisar
    escutar além do localhost, ele pode fazer essa troca, criar um token e se reiniciar.
+
+O serviço escuta na porta 6769 (ao lado da 6767 do Bazarr). O provedor Whisper do Bazarr sugere `http://127.0.0.1:9000`, a porta do antigo whisper-asr-webservice; a última etapa do assistente preenche o endereço certo para você.
 
 ## Atualizações
 
@@ -109,7 +111,7 @@ Instalações via Docker ou outras só recebem o aviso; atualize-as do mesmo jei
 
 ## Interface web e configuração
 
-<http://127.0.0.1:9000/> — tarefas em execução com progresso, status dos mecanismos e da reserva, a
+<http://127.0.0.1:6769/> — tarefas em execução com progresso, status dos mecanismos e da reserva, a
 fila do preenchimento noturno (Executar agora / Pausar / Processar agora / Ignorar), histórico e uma aba
 **Configurações**.
 

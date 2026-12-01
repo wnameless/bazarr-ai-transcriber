@@ -41,7 +41,7 @@ PRIVATE_NETS = ["127.0.0.0/8", "::1/128", "10.0.0.0/8", "172.16.0.0/12", "192.16
                 "100.64.0.0/10", "fc00::/7", "fe80::/10"]
 
 DEFAULTS = {
-    "server": {"host": "127.0.0.1", "port": 9000, "token": "", "allow": PRIVATE_NETS},
+    "server": {"host": "127.0.0.1", "port": 6769, "token": "", "allow": PRIVATE_NETS},
     "data_dir": None,  # None = platform default (see default_data_dir)
     "asr": {
         "engine": "auto",  # auto (whisper.cpp if installed, else faster-whisper) | whisper.cpp | faster-whisper

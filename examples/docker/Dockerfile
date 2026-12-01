@@ -23,16 +23,16 @@ RUN HOME=/root GGML_NATIVE=OFF build-whisper-cpp.sh "$WHISPER_CPP_BACKEND" /opt/
 # ---------------- common ----------------
 FROM ${PYTHON} AS base
 ENV PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1 \
-    BAT_HOST=0.0.0.0 BAT_PORT=9000 BAT_CONFIG=/config/config.yaml BAT_DATA_DIR=/data HF_HOME=/data/hf \
+    BAT_HOST=0.0.0.0 BAT_PORT=6769 BAT_CONFIG=/config/config.yaml BAT_DATA_DIR=/data HF_HOME=/data/hf \
     BAT_SUPERVISED=1
 RUN useradd --create-home --uid 1000 bat && mkdir -p /config /data && chown bat:bat /config /data
 WORKDIR /app
 COPY pyproject.toml README.md LICENSE config.example.yaml ./
 COPY bazarr_ai_transcriber ./bazarr_ai_transcriber
-EXPOSE 9000
+EXPOSE 6769
 VOLUME ["/config", "/data"]
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s \
-  CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:9000/healthz', timeout=4)"
+  CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:6769/healthz', timeout=4)"
 CMD ["bazarr-ai-transcriber"]
 
 FROM base AS cpu

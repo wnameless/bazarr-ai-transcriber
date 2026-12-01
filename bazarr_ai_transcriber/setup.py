@@ -186,7 +186,7 @@ class Setup:
         """Where Bazarr should send its Whisper / translation requests, plus what to watch out for."""
         c = self.cfg.get()["server"]
         port, host = c["port"], c["host"]
-        if os.environ.get("BAT_PUBLIC_URL"):  # containers: e.g. http://bazarr-ai-transcriber:9000
+        if os.environ.get("BAT_PUBLIC_URL"):  # containers: e.g. http://bazarr-ai-transcriber:6769
             return {"url": os.environ["BAT_PUBLIC_URL"].rstrip("/"), "needs_bind": None, "notes": ["env"]}
         bhost = urllib.parse.urlsplit(bazarr_url).hostname or ""
         ours = _local_ip_towards(bhost) if bhost else None

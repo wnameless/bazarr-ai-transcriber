@@ -71,7 +71,7 @@ say "uv $(uv --version | awk '{print $2}')"
 
 # ---------------- port / autostart ----------------
 step "Service"
-PORT=$(ask "Port for the web UI and Bazarr's requests?" "${PORT:-9000}")
+PORT=$(ask "Port for the web UI and Bazarr's requests?" "${PORT:-6769}")
 case $PORT in ''|*[!0-9]*) die "port must be a number" ;; esac
 if [ "$os" = Darwin ]; then q="Start automatically when you log in (and restart if it crashes)?"
 else q="Start automatically at boot, even before you log in (systemd user service + linger)?"; fi

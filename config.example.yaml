@@ -6,10 +6,10 @@
 
 server:
   # 127.0.0.1 is enough when Bazarr runs on the same machine (natively, or in Docker Desktop /
-  # OrbStack, which reach it as http://host.docker.internal:9000). On Linux, Docker containers
+  # OrbStack, which reach it as http://host.docker.internal:6769). On Linux, Docker containers
   # can't reach the host's 127.0.0.1: listen on the docker bridge (e.g. 172.17.0.1) or 0.0.0.0.
   host: 127.0.0.1
-  port: 9000
+  port: 6769
   # When listening beyond localhost, set a token. Bazarr sends it from
   # Settings > Subtitles > Translating > Lingarr "API key"; the web UI asks for it once.
   # Bazarr's Whisper provider can't send one, so /asr is protected only by `allow`.

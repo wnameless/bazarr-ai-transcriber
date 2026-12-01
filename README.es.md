@@ -83,7 +83,7 @@ Opciones de motor de Whisper (el instalador detecta la GPU y sugiere una):
 | `faster-whisper` | solo CPU | ~3× tiempo real con 9 núcleos de CPU; whisper.cpp en la CPU dio ~1,4× |
 | `skip` | solo traducción | |
 
-Después abre <http://127.0.0.1:9000/>: en una instalación nueva, el asistente de **Configuración inicial** se abre solo.
+Después abre <http://127.0.0.1:6769/>: en una instalación nueva, el asistente de **Configuración inicial** se abre solo.
 
 1. **Bazarr**: URL + clave API, probadas en el momento (la clave se guarda en un archivo con chmod 600, no en la configuración).
 2. **Whisper**: comprueba `whisper-cli`, descarga el modelo mostrando el progreso, hace una prueba y
@@ -95,6 +95,8 @@ Después abre <http://127.0.0.1:9000/>: en una instalación nueva, el asistente 
    cuando Bazarr está en otro equipo; nunca una dirección pública), activa el proveedor Whisper de Bazarr
    y su traductor Lingarr con esa URL, y define el idioma de destino y el horario nocturno. Si este
    servicio tiene que escuchar más allá de localhost, puede hacer el cambio, crear un token y reiniciarse solo.
+
+El servicio escucha en el puerto 6769 (junto al 6767 de Bazarr). El proveedor Whisper de Bazarr sugiere `http://127.0.0.1:9000`, el puerto del antiguo whisper-asr-webservice; el último paso del asistente pone la dirección correcta por ti.
 
 ## Actualizaciones
 
@@ -111,7 +113,7 @@ Las instalaciones con Docker u otros métodos solo reciben el aviso; actualízal
 
 ## Interfaz web y configuración
 
-<http://127.0.0.1:9000/>: trabajos en curso con su progreso, estado del motor y del respaldo, la cola
+<http://127.0.0.1:6769/>: trabajos en curso con su progreso, estado del motor y del respaldo, la cola
 nocturna (Ejecutar ahora / Pausar / Procesar ahora / Omitir), el historial y una pestaña de **Ajustes**.
 
 El archivo de configuración (`~/.config/bazarr-ai-transcriber/config.yaml`, ver

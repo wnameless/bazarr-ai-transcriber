@@ -84,7 +84,7 @@ Choix du moteur Whisper (l'installateur détecte le GPU et en propose un) :
 | `faster-whisper` | CPU uniquement | environ 3× le temps réel sur 9 cœurs CPU ; whisper.cpp sur le CPU faisait environ 1,4× |
 | `skip` | traduction uniquement | |
 
-Ouvrez ensuite <http://127.0.0.1:9000/> : sur une nouvelle installation, l'assistant **Configuration**
+Ouvrez ensuite <http://127.0.0.1:6769/> : sur une nouvelle installation, l'assistant **Configuration**
 s'ouvre tout seul.
 
 1. **Bazarr** : URL + clé API, testées sur-le-champ (la clé est enregistrée dans un fichier en chmod 600,
@@ -100,6 +100,8 @@ s'ouvre tout seul.
    Bazarr et son traducteur Lingarr avec cette URL, et règle la langue cible et l'horaire du rattrapage
    nocturne. Si ce service doit écouter au-delà de localhost, il peut basculer, créer un jeton et
    redémarrer de lui-même.
+
+Le service écoute sur le port 6769 (à côté du 6767 de Bazarr). Le fournisseur Whisper de Bazarr propose `http://127.0.0.1:9000`, le port de l'ancien whisper-asr-webservice ; la dernière étape de l'assistant remplit la bonne adresse pour vous.
 
 ## Mises à jour
 
@@ -118,7 +120,7 @@ que vous les avez installées.
 
 ## Interface web et configuration
 
-<http://127.0.0.1:9000/> : tâches en cours avec leur progression, état du moteur et des solutions de
+<http://127.0.0.1:6769/> : tâches en cours avec leur progression, état du moteur et des solutions de
 repli, file du rattrapage nocturne (Lancer maintenant / Mettre en pause / Traiter maintenant /
 Ignorer), historique et un onglet **Paramètres**.
 

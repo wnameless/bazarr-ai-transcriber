@@ -83,7 +83,7 @@ Auswahl der Whisper-Engine (der Installer erkennt die GPU und schlägt eine vor)
 | `faster-whisper` | nur CPU | ca. 3× Echtzeit auf 9 CPU-Kernen; whisper.cpp auf der CPU kam auf ca. 1,4× |
 | `skip` | nur Übersetzung | |
 
-Danach <http://127.0.0.1:9000/> öffnen: Bei einer frischen Installation öffnet sich der Assistent
+Danach <http://127.0.0.1:6769/> öffnen: Bei einer frischen Installation öffnet sich der Assistent
 **Einrichtung** von selbst.
 
 1. **Bazarr**: URL + API key, direkt getestet (der Key landet in einer Datei mit chmod 600, nicht in der
@@ -99,6 +99,8 @@ Danach <http://127.0.0.1:9000/> öffnen: Bei einer frischen Installation öffnet
    Whisper-Provider und den Lingarr-Übersetzer mit dieser URL und legt Zielsprache und nächtlichen Zeitplan
    fest. Muss dieser Dienst über localhost hinaus lauschen, kann er umstellen, ein Token erzeugen und sich
    selbst neu starten.
+
+Der Dienst lauscht auf Port 6769 (neben Bazarrs 6767). Bazarrs Whisper-Provider schlägt `http://127.0.0.1:9000` vor, den Port des älteren whisper-asr-webservice; der letzte Schritt des Einrichtungsassistenten trägt die richtige Adresse für dich ein.
 
 ## Updates
 
@@ -116,7 +118,7 @@ wurden.
 
 ## Web-UI und Konfiguration
 
-<http://127.0.0.1:9000/> – laufende Aufträge mit Fortschritt, Status von Engine und Ausweichstufen, die
+<http://127.0.0.1:6769/> – laufende Aufträge mit Fortschritt, Status von Engine und Ausweichstufen, die
 nächtliche Warteschlange (Jetzt ausführen / Pausieren / Jetzt verarbeiten / Überspringen), Verlauf und ein
 Tab **Einstellungen**.
 

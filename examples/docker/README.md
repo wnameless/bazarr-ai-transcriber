@@ -6,7 +6,7 @@ On a Mac, use the native install: containers there can't use the GPU (Metal).
 
 ```sh
 cd examples/docker
-docker compose up -d --build     # then open http://127.0.0.1:9000/ and run the Setup tab
+docker compose up -d --build     # then open http://127.0.0.1:6769/ and run the Setup tab
 ```
 
 ## Images (Dockerfile targets)
@@ -28,7 +28,7 @@ The Settings tab writes `/config/config.yaml`; any setting can also come from th
 
 | variable | meaning |
 |---|---|
-| `BAT_PUBLIC_URL` | the URL Bazarr should call, suggested by the Setup wizard (e.g. `http://bazarr-ai-transcriber:9000`) |
+| `BAT_PUBLIC_URL` | the URL Bazarr should call, suggested by the Setup wizard (e.g. `http://bazarr-ai-transcriber:6769`) |
 | `BAT_TOKEN` | `server.token`: required by the web UI and the translation API (Bazarr sends it from Lingarr's "API key") |
 | `BAT__<section>__<key>` | any setting as YAML, e.g. `BAT__translate__engine=openai`, `BAT__asr__model=small` |
 
@@ -37,7 +37,7 @@ Settings set this way show as locked on the Settings tab.
 ## Connecting Bazarr
 
 Put both containers on one Docker network and use the container name: Bazarr's Whisper provider
-endpoint and Lingarr URL become `http://bazarr-ai-transcriber:9000`. The Setup tab's last step
+endpoint and Lingarr URL become `http://bazarr-ai-transcriber:6769`. The Setup tab's last step
 does that for you. Keep the published port on `127.0.0.1` (the web UI is for you, Bazarr talks over
 the container network). `server.allow` already accepts the private ranges Docker uses.
 

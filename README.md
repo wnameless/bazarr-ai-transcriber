@@ -78,7 +78,7 @@ Whisper engine choices (the installer detects the GPU and suggests one):
 | `faster-whisper` | CPU only | ~3× realtime on 9 CPU cores; whisper.cpp on the CPU was ~1.4× |
 | `skip` | translation only | |
 
-Then open <http://127.0.0.1:9000/>: on a fresh install the **Setup** wizard opens by itself.
+Then open <http://127.0.0.1:6769/>: on a fresh install the **Setup** wizard opens by itself.
 
 1. **Bazarr**: URL + API key, tested on the spot (the key goes to a chmod-600 file, not the config).
 2. **Whisper**: checks `whisper-cli`, downloads the model with progress, does a test run and shows
@@ -90,6 +90,8 @@ Then open <http://127.0.0.1:9000/>: on a fresh install the **Setup** wizard open
    another machine; never a public address), enables Bazarr's Whisper provider and its Lingarr
    translator with that URL, and sets the target language and nightly schedule. If this service has
    to listen beyond localhost it can switch over, create a token and restart itself.
+
+The service listens on port 6769 (next to Bazarr's 6767). Bazarr's Whisper provider suggests `http://127.0.0.1:9000`, the port of the older whisper-asr-webservice; the Setup wizard's last step fills in the right address for you.
 
 ## Updates
 
@@ -105,7 +107,7 @@ Docker or other installs only get the notice; update them the way you installed 
 
 ## Web UI and config
 
-<http://127.0.0.1:9000/> — running jobs with progress, engine and fallback status, the
+<http://127.0.0.1:6769/> — running jobs with progress, engine and fallback status, the
 nightly queue (Run now / Pause / Process now / Skip), history, and a **Settings** tab.
 
 The config file (`~/.config/bazarr-ai-transcriber/config.yaml`, see
