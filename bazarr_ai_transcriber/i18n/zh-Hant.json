@@ -324,7 +324,11 @@
   "sep_colon": "：",
   "sep_sentence": "。",
   "missing_for_d": "已缺 {d} 天",
-  "language": "語言"
+  "language": "語言",
+  "hist_delete": "從紀錄刪除",
+  "hist_clear": "清除全部紀錄",
+  "hist_confirm_clear": "刪除全部 {n} 筆紀錄？進行中的工作不受影響。",
+  "hist_cleared": "已刪除 {n} 筆紀錄"
  },
  "setup": {
   "intro": "四個步驟把服務接上 Bazarr。隨時可以回來重跑，已設定的項目會沿用。",

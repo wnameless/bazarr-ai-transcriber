@@ -324,7 +324,11 @@
   "sep_colon": ": ",
   "sep_sentence": ". ",
   "missing_for_d": "fehlt seit {d} Tagen",
-  "language": "Sprache"
+  "language": "Sprache",
+  "hist_delete": "Aus dem Verlauf löschen",
+  "hist_clear": "Verlauf leeren",
+  "hist_confirm_clear": "Alle {n} Aufträge aus dem Verlauf löschen? Laufende Aufträge sind nicht betroffen.",
+  "hist_cleared": "{n} Aufträge gelöscht"
  },
  "setup": {
   "intro": "Vier Schritte, um diesen Dienst mit Bazarr zu verbinden. Jederzeit erneut ausführbar; Vorhandenes bleibt erhalten.",

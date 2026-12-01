@@ -324,7 +324,11 @@
   "sep_colon": ": ",
   "sep_sentence": ". ",
   "missing_for_d": "faltando há {d} dias",
-  "language": "Idioma"
+  "language": "Idioma",
+  "hist_delete": "Excluir do histórico",
+  "hist_clear": "Limpar histórico",
+  "hist_confirm_clear": "Excluir as {n} tarefas do histórico? As tarefas em andamento não são afetadas.",
+  "hist_cleared": "{n} tarefas excluídas"
  },
  "setup": {
   "intro": "Quatro etapas para conectar este serviço ao Bazarr. Execute de novo quando quiser; o que já está configurado é mantido.",

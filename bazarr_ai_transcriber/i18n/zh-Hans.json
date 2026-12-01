@@ -324,7 +324,11 @@
   "sep_colon": "：",
   "sep_sentence": "。",
   "missing_for_d": "已缺 {d} 天",
-  "language": "语言"
+  "language": "语言",
+  "hist_delete": "从记录中删除",
+  "hist_clear": "清除全部记录",
+  "hist_confirm_clear": "删除全部 {n} 条记录？正在运行的任务不受影响。",
+  "hist_cleared": "已删除 {n} 条记录"
  },
  "setup": {
   "intro": "四个步骤把服务接入 Bazarr。随时可以回来重新运行，已设置的项目会保留。",

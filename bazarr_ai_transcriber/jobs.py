@@ -36,10 +36,26 @@ class Jobs:
             job.pop("sample", None)  # live preview only; history doesn't keep subtitle text
             self.active.pop(job["id"], None)
             self.history.appendleft(job)
-            tmp = self.path + ".tmp"
-            with open(tmp, "w", encoding="utf-8") as f:
-                json.dump(list(self.history), f, ensure_ascii=False)
-            os.replace(tmp, self.path)
+            self._save()
+
+    def remove(self, ids=None):
+        """Drop finished jobs from the history: the given ids, or all of them when ids is None.
+        Running jobs aren't in the history, so they're never touched. -> number removed"""
+        with self.lock:
+            before = len(self.history)
+            drop = None if ids is None else set(ids)
+            keep = [] if drop is None else [j for j in self.history if j.get("id") not in drop]
+            self.history.clear()
+            self.history.extend(keep)
+            if len(keep) != before:
+                self._save()
+            return before - len(keep)
+
+    def _save(self):  # caller holds the lock
+        tmp = self.path + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(list(self.history), f, ensure_ascii=False)
+        os.replace(tmp, self.path)
 
     def snapshot(self):
         with self.lock:

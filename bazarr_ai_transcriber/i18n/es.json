@@ -324,7 +324,11 @@
   "sep_colon": ": ",
   "sep_sentence": ". ",
   "missing_for_d": "falta desde hace {d} días",
-  "language": "Idioma"
+  "language": "Idioma",
+  "hist_delete": "Eliminar del historial",
+  "hist_clear": "Vaciar el historial",
+  "hist_confirm_clear": "¿Eliminar los {n} trabajos del historial? Los trabajos en curso no se ven afectados.",
+  "hist_cleared": "{n} trabajos eliminados"
  },
  "setup": {
   "intro": "Cuatro pasos para conectar este servicio con Bazarr. Puedes repetirlo cuando quieras; lo que ya está configurado se conserva.",

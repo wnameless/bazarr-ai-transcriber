@@ -324,7 +324,11 @@
   "sep_colon": ": ",
   "sep_sentence": ". ",
   "missing_for_d": "missing {d} days",
-  "language": "Language"
+  "language": "Language",
+  "hist_delete": "Delete from history",
+  "hist_clear": "Clear history",
+  "hist_confirm_clear": "Delete all {n} jobs from the history? Running jobs aren't affected.",
+  "hist_cleared": "Deleted {n} jobs"
  },
  "setup": {
   "intro": "Four steps to hook this service up to Bazarr. Run it again any time; what's already set is kept.",

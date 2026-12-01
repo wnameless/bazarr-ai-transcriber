@@ -132,6 +132,15 @@ button.b.pri:disabled{background:transparent;border-color:var(--line2);color:var
 .item .r b{font-weight:500}
 .item.failed .t:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--bad);margin-right:8px;vertical-align:1px}
 .item .acts{grid-column:2;grid-row:1 / span 2;align-self:center;display:flex;gap:4px}
+/* history: delete button in a third column, shown on hover/focus (always on touch screens) */
+.item.del{grid-template-columns:1fr auto 28px}
+.item.del .x{grid-column:3;grid-row:1 / span 2;align-self:center;justify-self:end;background:none;border:0;color:var(--faint);
+  font-size:17px;line-height:1;padding:4px 7px;border-radius:var(--r);cursor:pointer;opacity:0}
+.item.del:hover .x,.item.del .x:focus-visible{opacity:1}
+.item.del .x:hover{color:var(--ink);background:var(--raise)}
+@media (hover:none){.item.del .x{opacity:1}}
+.histbar{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;margin:0 0 12px}
+.histbar .filters{margin:0}
 .filters{display:flex;gap:6px;margin:0 0 12px;flex-wrap:wrap}
 .chip{font:inherit;font-size:12.5px;padding:3px 11px;border-radius:14px;border:1px solid var(--line2);background:none;color:var(--dim);cursor:pointer}
 .chip.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
@@ -389,9 +398,11 @@ function jobSummary(j) {
   } else if (j.language) bits.push(T("detected", {l: langName(j.language)}));
   return bits.join(SEP("clause"));
 }
-function jobItem(j) {
+function jobItem(j, del) {
   const status = j.status === "failed" ? `<span class="bad">${T("failed")}</span>` : j.status === "running" ? `<span class="warn">${T("running")}</span>` : "";
-  return `<div class="item ${j.status === "failed" ? "failed" : ""}">
+  const x = del && j.status !== "running" && j.id
+    ? `<button type="button" class="x" data-hist-del="${esc(j.id)}" title="${T("hist_delete")}" aria-label="${T("hist_delete")}: ${esc(cleanTitle(j.title))}">×</button>` : "";
+  return `<div class="item ${j.status === "failed" ? "failed" : ""} ${del ? "del" : ""}">${x}
     <div class="t" title="${esc(j.title)}">${esc(cleanTitle(j.title))}</div>
     <div class="r">${status ? status + " " : ""}${agoText(j.finished || j.started)}</div>
     <div class="s">${T("kind_" + j.kind)}${SEP("colon")}${esc(jobSummary(j))}${j.error ? `<div class="err">${esc(j.error)}</div>` : ""}</div>
@@ -598,10 +609,31 @@ function queue() {
 function history() {
   const F = {main: j => j.kind !== "detect-language", tr: j => j.kind === "translate", asr: j => j.kind === "transcribe", det: j => j.kind === "detect-language"};
   const list = [...S.active, ...S.history].filter(F[histFilter]);
-  return `<div class="filters" role="group">${[["main", "f_all"], ["tr", "f_tr"], ["asr", "f_asr"], ["det", "f_det"]].map(([k, l]) =>
+  return `<div class="histbar"><div class="filters" role="group">${[["main", "f_all"], ["tr", "f_tr"], ["asr", "f_asr"], ["det", "f_det"]].map(([k, l]) =>
       `<button class="chip ${histFilter === k ? "on" : ""}" data-filter="${k}" aria-pressed="${histFilter === k}">${T(l)}</button>`).join("")}</div>
-    <div class="list">${list.map(jobItem).join("") || `<div class="item"><div class="s">${T("empty")}</div></div>`}</div>`;
+      ${S.history.length ? `<button type="button" class="b ghost" data-hist-clear>${T("hist_clear")}</button>` : ""}</div>
+    <div class="list">${list.map(j => jobItem(j, true)).join("") || `<div class="item"><div class="s">${T("empty")}</div></div>`}</div>`;
 }
+
+// ---------------- history: delete one / clear all ----------------
+document.addEventListener("click", async e => {
+  const one = e.target.closest("[data-hist-del]"), all = e.target.closest("[data-hist-clear]");
+  if (!one && !all) return;
+  if (all && !confirm(T("hist_confirm_clear", {n: S.history.length}))) return;
+  const ids = one ? [one.dataset.histDel] : null, keep = S.history;
+  let nextId = null;
+  if (one) {  // keep keyboard focus in the list: move it to the next row's button
+    const items = [...document.querySelectorAll("[data-hist-del]")], i = items.indexOf(one);
+    nextId = items[i + 1]?.dataset.histDel || items[i - 1]?.dataset.histDel;
+  }
+  S.history = ids ? S.history.filter(j => !ids.includes(j.id)) : [];
+  render();
+  if (one) document.querySelector(`[data-hist-del="${nextId}"]`)?.focus();
+  try {
+    const r = await api("/api/history/delete", {method: "POST", body: JSON.stringify(ids ? {ids} : {all: true})});
+    if (all) toast(T("hist_cleared", {n: r.removed}));
+  } catch (err) { S.history = keep; render(); toast(err.message, true); }
+});
 
 // ---------------- actions (optimistic) ----------------
 document.addEventListener("click", e => {

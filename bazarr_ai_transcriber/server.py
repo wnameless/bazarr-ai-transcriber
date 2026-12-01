@@ -253,6 +253,18 @@ def create_app(config_path):
             await asyncio.sleep(0.3)  # let the run thread take the lock so the reply already says "running"
         return {"ok": True, "auto": auto_status()}
 
+    # ---------------- history ----------------
+    @app.post("/api/history/delete")
+    async def history_delete(request: Request):
+        """{"ids": [...]} removes those finished jobs; {"all": true} clears the whole history."""
+        body = await request.json()
+        if body.get("all") is True:
+            return {"ok": True, "removed": jobs.remove()}
+        ids = body.get("ids")
+        if not isinstance(ids, list) or not all(isinstance(i, str) for i in ids):
+            raise HTTPException(400, "ids must be a list of job ids")
+        return {"ok": True, "removed": jobs.remove(ids)}
+
     # ---------------- setup wizard ----------------
     def _wiz(fn, *a, **kw):
         try:

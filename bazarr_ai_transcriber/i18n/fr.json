@@ -324,7 +324,11 @@
   "sep_colon": " : ",
   "sep_sentence": ". ",
   "missing_for_d": "manquant depuis {d} jours",
-  "language": "Langue"
+  "language": "Langue",
+  "hist_delete": "Supprimer de l'historique",
+  "hist_clear": "Vider l'historique",
+  "hist_confirm_clear": "Supprimer les {n} tâches de l'historique ? Les tâches en cours ne sont pas concernées.",
+  "hist_cleared": "{n} tâches supprimées"
  },
  "setup": {
   "intro": "Quatre étapes pour relier ce service à Bazarr. Vous pouvez les relancer à tout moment ; ce qui est déjà configuré est conservé.",
