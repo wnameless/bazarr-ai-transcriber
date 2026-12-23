@@ -23,6 +23,15 @@ from .languages import as_list
 log = logging.getLogger(__name__)
 
 WAIT_POLL = 20  # seconds between Bazarr polls while waiting for a download/translation
+SAVE_GRACE = 600  # seconds Bazarr gets to save and index a result after we delivered it
+NAME_MAX = 255  # bytes in a file name on practically every file system
+
+
+def name_too_long(video, lang):
+    """Would the subtitle next to this video exceed the file name limit? (Bazarr only logs that error.)"""
+    code = {"zt": "zh-TW", "pb": "pt-BR"}.get(lang, lang)
+    stem = os.path.splitext(os.path.basename(video or ""))[0]
+    return len(f"{stem}.{code}.srt".encode()) > NAME_MAX
 
 
 class OutOfQuota(RuntimeError):
@@ -329,14 +338,32 @@ class Auto:
             self.save()
             self.running.release()
 
-    def _wait_for(self, bz, it, cond, timeout, what):
+    def _wait_for(self, bz, it, cond, timeout, what, kind, since, video):
         end = time.time() + timeout
         while time.time() < end:
             time.sleep(WAIT_POLL)
+            delivered = self._delivered(kind, since, video)  # before asking Bazarr: it may save in between
             detail = bz.item(it)
             if cond(detail):
                 return detail
+            self._check_saved(delivered, what)
         raise TimeoutError(f"timed out waiting for {what}")
+
+    def _delivered(self, kind, since, video=None):
+        """When we handed Bazarr the last result of this kind, or None while one is still being made."""
+        if not self.jobs:
+            return None
+        snap = self.jobs.snapshot()
+        if any(j["kind"] == kind for j in snap["active"]):
+            return None
+        ours = {os.path.splitext(os.path.basename(video))[0], "(unknown)"} if video else None
+        return max((j["finished"] for j in snap["history"] if (ours is None or j["title"] in ours)
+                    and j["kind"] == kind and j["started"] >= since and j["status"] == "done"), default=None)
+
+    @staticmethod
+    def _check_saved(delivered, what):
+        if delivered and time.time() - delivered > SAVE_GRACE:
+            raise RuntimeError(f"Bazarr received the {what} but did not save it; see Bazarr's log")
 
     def _translation_started(self, since):
         if not self.jobs:
@@ -367,8 +394,10 @@ class Auto:
                 if "quota" in failed.lower():
                     raise OutOfQuota(failed)
                 raise RuntimeError(f"translation failed: {failed}")
+            delivered = self._delivered("translate", since)
             if done(bz.item(it)):
                 return True
+            self._check_saved(delivered, f"{target} translation")
         raise TimeoutError(f"timed out waiting for {target} translation")
 
     def _translation_failed(self, since):
@@ -391,6 +420,10 @@ class Auto:
             missing = [t for t in targets if t in [m["code2"] for m in detail.get("missing_subtitles", [])]]
             if not missing:
                 return {"title": title, "outcome": "skipped", "detail": "no longer missing"}
+            missing = [t for t in missing if not name_too_long(detail.get("path"), t)]
+            if not missing:
+                return {"title": title, "outcome": "failed", "seconds": 0,
+                        "detail": "the video's file name is too long to save a subtitle next to it; shorten it"}
             for target in missing:
                 if self._fill(bz, it, title, target, made, bad, steps, targets):
                     made.append(target)
@@ -433,10 +466,11 @@ class Auto:
         lang = pick.get("language")
         self._set(key=it["key"], title=title, step=f"transcribing {lang} audio")
         before = {s.get("path") for s in detail.get("subtitles", [])}
+        since = time.time() - 1
         bz.manual_download(it, pick)
         detail = self._wait_for(bz, it, lambda d: any(s.get("code2") == lang and s.get("path") and
                                                       s.get("path") not in before for s in d.get("subtitles", [])),
-                                self.c()["transcribe_timeout"], f"Whisper {lang} subtitle")
+                                self.c()["transcribe_timeout"], f"Whisper {lang} subtitle", "transcribe", since, detail.get("path"))
         steps.append(f"transcribed {lang}")
         src = next(s for s in detail["subtitles"] if s.get("code2") == lang and s.get("path") and s["path"] not in before)
         if not self._translate(bz, it, title, src, target):
