@@ -79,6 +79,8 @@ button.b.pri:disabled{background:transparent;border-color:var(--line2);color:var
 
 .prog{height:4px;background:var(--line);border-radius:2px;overflow:hidden;margin-top:8px}
 .prog i{display:block;height:100%;background:var(--sub);transition:width .6s}
+.item .prog,.hb .prog{max-width:320px;margin:5px 0 3px}
+.hb .prog{margin-left:22px}
 .prog.ind i{width:30%;animation:ind 1.4s infinite ease-in-out}
 @keyframes ind{0%{margin-left:-30%}100%{margin-left:100%}}
 
@@ -430,13 +432,34 @@ function jobParts(j) {
   } else if (j.language) bits.push(langName(j.language));
   return {bits, model: j.kind === "translate" ? j.model : null};
 }
+// how far a running job is: "translating 80 / 668 lines (12%)"
+function progText(j) {
+  if (j.kind === "translate") {
+    if (j.stage === "translating") return T("p_translating", {d: j.done || 0, n: j.total, p: j.percent || 0});
+    if (j.stage === "glossary") return T("stage_glossary");
+    return j.ahead ? T("p_waiting", {n: j.ahead}) : T("stage_queued");
+  }
+  if (j.kind === "transcribe") return j.percent == null ? T("stage_transcribing") : T("p_transcribing", {p: j.percent});
+  return T("running");
+}
+function progBar(j) {
+  if (j.kind === "translate" && j.stage !== "translating" && j.stage !== "glossary") return "";  // waiting: nothing moves yet
+  return j.percent == null ? `<div class="prog ind"><i></i></div>`
+    : `<div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${j.percent}" aria-label="${esc(progText(j))}"><i style="width:${j.percent}%"></i></div>`;
+}
+// the job behind the item the gap filler is on, and what to say about it
+const curJob = () => S.auto.current && S.active.find(j => j.id === S.auto.current.job);
+function curText() {
+  const j = curJob(), step = S.auto.current.step || "";
+  return j ? progText(j) : step === "searching Whisper" ? T("p_preparing") : step;
+}
 function jobSummary(j) { const p = jobParts(j); return [...p.bits, p.model].filter(Boolean).join(SEP("clause")); }
 function jobItem(j) {
-  const status = j.status === "failed" ? `<span class="bad">${T("failed")}</span>` : j.status === "running" ? `<span class="warn">${T("running")}</span>` : "";
+  const status = j.status === "failed" ? `<span class="bad">${T("failed")}</span>` : j.status === "running" ? `<span class="warn">${esc(progText(j))}</span>` : "";
   return `<div class="item ${j.status === "failed" ? "failed" : ""}">
     <div class="t" title="${esc(j.title)}">${esc(cleanTitle(j.title))}</div>
     <div class="r">${status ? status + " " : ""}${agoText(j.finished || j.started)}</div>
-    <div class="s">${T("kind_" + j.kind)}${SEP("colon")}${esc(jobSummary(j))}${j.error ? `<div class="err">${esc(j.error)}</div>` : ""}</div>
+    <div class="s">${T("kind_" + j.kind)}${SEP("colon")}${esc(jobSummary(j))}${j.error ? `<div class="err">${esc(j.error)}</div>` : ""}${j.status === "running" ? progBar(j) : ""}</div>
     <div class="r">${j.seconds ? T("took", {t: dur(j.seconds)}) : ""}</div></div>`;
 }
 const stepName = s => { const [e, m] = s.split(":"); return `${e} <span class="dim">${esc(m || "")}</span>`; };
@@ -473,7 +496,7 @@ document.addEventListener("click", async e => {
 
 // ---------------- overview: screen + track ----------------
 function screen() {
-  const a = S.auto, tr = S.active.find(j => j.kind === "translate"), asr = S.active.find(j => j.kind === "transcribe"),
+  const a = S.auto, tr = S.active.find(j => j.kind === "translate" && j.stage !== "waiting for a slot") || S.active.find(j => j.kind === "translate"), asr = S.active.find(j => j.kind === "transcribe"),
         det = S.active.find(j => j.kind === "detect-language");
   let meta = "", src = "", line = "", idle = false, bar = "";
   if (tr) {
@@ -483,13 +506,12 @@ function screen() {
     if (tr.sample) { src = esc(tr.sample.src); line = esc(tr.sample.dst); }
     else { line = T("stage_" + tr.stage); idle = true; }
     bar = tr.total && tr.stage === "translating"
-      ? `<div class="prog"><i style="width:${Math.round(100 * (tr.done || 0) / tr.total)}%"></i></div><div class="faint" style="font-size:12px">${T("scr_progress", {d: tr.done || 0, n: tr.total})}</div>`
+      ? `<div class="prog"><i style="width:${tr.percent}%"></i></div><div class="faint" style="font-size:12px">${T("scr_progress", {d: tr.done || 0, n: tr.total})} (${tr.percent}%)</div>`
       : `<div class="prog ind"><i></i></div>`;
   } else if (asr) {
-    const m = Math.round((asr.audio_seconds || 0) / 60), el = S.now - asr.started;
+    const m = Math.round((asr.audio_seconds || 0) / 60), pct = asr.percent || 0;
     line = T("scr_transcribing", {t: esc(cleanTitle(asr.title)), l: langName(asr.language || "?")}); idle = true;
-    const pct = asr.audio_seconds ? Math.min(95, 100 * el / (asr.audio_seconds / 10)) : 0;
-    bar = `<div class="prog"><i style="width:${pct}%"></i></div><div class="faint" style="font-size:12px">${T("scr_eta", {n: m, m: Math.max(1, Math.round(m / 10))})}</div>`;
+    bar = `<div class="prog"><i style="width:${pct}%"></i></div><div class="faint" style="font-size:12px">${T("audio_min", {n: m})}${SEP("clause")}${T("p_transcribing", {p: pct})}</div>`;
   } else if (det) {
     line = T("scr_detect", {t: esc(cleanTitle(det.title))}); idle = true; bar = `<div class="prog ind"><i></i></div>`;
   } else {
@@ -504,10 +526,12 @@ function screen() {
     return `<div class="screen"><div class="meta"></div><div class="cueline idle">${line}</div><div class="src">${src}</div></div>`;
   }
   if (a.current) meta = (meta ? meta + SEP("sentence") : "") + T("scr_nightly", {t: esc(cleanTitle(a.current.title))});
+  if (a.batch) meta += SEP("sentence") + batchText(a.batch);
   const fresh = line !== lastCue; lastCue = line;
   return `<div class="screen"><div class="meta">${meta}</div>${src ? `<div class="src">${src}</div>` : ""}
     <div class="cueline ${idle ? "idle" : ""} ${fresh && !idle ? "new" : ""}">${line}</div>${bar}</div>`;
 }
+const batchText = b => T("batch", {d: b.done, n: b.left});
 function track() {
   const now = S.now || nowS(), t0 = now - 16 * 3600, t1 = now + 8 * 3600, X = t => ((t - t0) / (t1 - t0) * 100).toFixed(3) + "%";
   let h = "";
@@ -580,7 +604,7 @@ function readyAt(p) {
 }
 function stateOf(p) {
   const cur = S.auto.current;
-  if (cur && cur.key === p.key) return ["processing", T("st_processing") + ` <span class="dim">${esc(cur.step)}</span>`];
+  if (cur && cur.key === p.key) return ["processing", T("st_processing") + SEP("colon") + esc(curText())];
   if (p.state === "waiting") return ["waiting", T("st_waiting", {d: whenText(readyAt(p))})];
   return [p.state, T("st_" + p.state)];
 }
@@ -593,7 +617,7 @@ function planActions(p) {
 function planItem(p, name) {
   const [cls, txt] = stateOf(p);
   return `<div class="item"><div class="t">${esc(name || p.title)}</div><div class="acts">${planActions(p)}</div>
-    <div class="s"><span class="state ${cls}">${txt}</span> <span class="faint">${SEP("clause")}${S.auto.target.length > 1 && p.targets ? T("missing_langs", {l: langList(p.targets)}) + SEP("clause") : ""}${T("missing_for_d", {d: p.age_days})}</span></div></div>`;
+    <div class="s"><span class="state ${cls}">${txt}</span> <span class="faint">${SEP("clause")}${S.auto.target.length > 1 && p.targets ? T("missing_langs", {l: langList(p.targets)}) + SEP("clause") : ""}${T("missing_for_d", {d: p.age_days})}</span>${cls === "processing" && curJob() ? progBar(curJob()) : ""}</div></div>`;
 }
 function queue() {
   const a = S.auto, plan = a.plan || [], due = plan.filter(p => p.state === "forced" || p.state === "eligible").length;
@@ -611,7 +635,8 @@ function queue() {
     const waiting = ps.filter(p => p.state === "waiting"), live = ps.filter(p => p.state !== "skipped");
     const first = waiting.length ? waiting.map(readyAt).sort((x, y) => x - y)[0] : null;
     const parts = [];
-    if (counts.processing) parts.push(`<span class="state processing">${T("st_processing")}</span>`);
+    const on = counts.processing && g.items.find(x => x.p.key === a.current.key);
+    if (on) parts.push(`<span class="state processing">${T("st_processing")} ${esc(on.ep || "")}${SEP("colon")}${esc(curText())}</span>`);
     if (counts.forced) parts.push(`<span class="state forced">${counts.forced} ${T("st_forced")}</span>`);
     if (counts.eligible) parts.push(`<span class="state eligible">${counts.eligible} ${T("st_eligible")}</span>`);
     if (first) parts.push(`<span class="state">${waiting.length === ps.length ? "" : waiting.length + " "}${T("st_waiting", {d: whenText(first)})}</span>`);
@@ -620,7 +645,7 @@ function queue() {
     return `<details class="group" data-g="${esc(g.key)}"><summary class="item"><div class="t">${esc(g.name)} <span class="dim">${T("grp_eps", {n: ps.length})}</span></div>
         <div class="acts">${keys ? `<button class="b sm" data-act="force-all" data-keys="${esc(keys)}">${T("grp_all_now")}</button>` : ""}
           ${live.length ? `<button class="b ghost sm" data-act="skip-all" data-keys="${esc(live.map(p => p.key).join(" "))}">${T("grp_skip")}</button>` : ""}</div>
-        <div class="s">${parts.join(SEP("clause"))}</div></summary>
+        <div class="s">${parts.join(SEP("clause"))}${on && curJob() ? progBar(curJob()) : ""}</div></summary>
       <div class="sub">${g.items.map(x => planItem(x.p, x.ep)).join("")}</div></details>`;
   }).join("") || (a.plan_error ? `<div class="item"><div class="err">${T("plan_error")}${esc(a.plan_error)}</div></div>`
                                 : `<div class="item"><div class="s">${T("nothing_missing")}</div></div>`);
@@ -629,7 +654,8 @@ function queue() {
     return `<div class="item"><div class="t">${esc(cleanTitle(r.title))}</div><div class="r">${r.seconds ? dur(r.seconds) : ""}</div>
       <div class="s"><span class="${cls}">${T("out_" + r.outcome)}</span>${r.detail ? ` <span class="dim">${esc(r.detail)}</span>` : ""}</div></div>`;
   }).join("");
-  return `<div class="spread"><div><b>${autoLine(a)}</b>${a.current ? ` <span class="dim">${esc(cleanTitle(a.current.title))}：${esc(a.current.step)}</span>` : ""}</div>
+  return `<div class="spread"><div><b>${autoLine(a)}</b>${a.current ? ` <span class="dim">${esc(cleanTitle(a.current.title))}${SEP("colon")}${esc(curText())}</span>` : ""}
+      ${a.batch ? `<div class="hint">${batchText(a.batch)}</div>` : ""}</div>
       <div class="row">${autoButtons(a, due)}</div></div>
     <p class="hint" style="margin:8px 0 22px">${T("rules", {lang: langList(a.target), d: a.wait_days, t: esc(a.time), n: a.max_per_run})}</p>
     <div class="list">${body}</div>
@@ -669,11 +695,11 @@ function dayHeading(ms) {
 function stepLine(j) {
   const p = jobParts(j), lane = j.kind === "translate" ? "tr" : j.kind === "transcribe" ? "asr" : "det";
   const st = j.status === "failed" ? "failed" : j.status === "running" ? "running" : "";
-  const right = j.status === "running" ? `<span class="warn">${T("running")}</span>` : j.status === "failed" ? `<span class="bad">${T("failed")}</span>`
+  const right = j.status === "running" ? `<span class="warn">${esc(progText(j))}</span>` : j.status === "failed" ? `<span class="bad">${T("failed")}</span>`
     : j.seconds ? esc(T("took", {t: dur(j.seconds)})) : "";
   return `<div class="step"><span class="lm ${lane} ${st}" aria-hidden="true"></span><span class="k">${T("kind_" + j.kind)}</span>
     <span class="sum">${esc(p.bits.join(SEP("clause")))}${p.model ? `<span class="mdl">${esc(p.model)}</span>` : ""}</span>
-    <span class="took">${right}</span></div>${j.error ? `<div class="err">${esc(j.error)}</div>` : ""}`;
+    <span class="took">${right}</span></div>${j.status === "running" ? progBar(j) : ""}${j.error ? `<div class="err">${esc(j.error)}</div>` : ""}`;
 }
 function history() {
   const F = {main: j => j.kind !== "detect-language", tr: j => j.kind === "translate", asr: j => j.kind === "transcribe", det: j => j.kind === "detect-language"};

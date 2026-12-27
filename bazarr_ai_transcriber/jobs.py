@@ -1,10 +1,43 @@
 """Active jobs + persisted history (for the status page)."""
 import json
 import os
+import statistics
 import threading
 import time
 import uuid
 from collections import deque
+
+
+def with_progress(snap, now=None):
+    """Adds to every running job: percent (None: unknown), `estimated` when that's a guess from
+    the elapsed time, and for a waiting translation how many are `ahead` of it."""
+    now = now or time.time()
+    ahead = 0
+    for j in snap["active"]:
+        j["percent"] = None
+        if j["kind"] == "translate":
+            if j.get("stage") == "translating" and j.get("total"):
+                j["percent"] = int(100 * j.get("done", 0) / j["total"])
+            j["ahead"] = ahead
+            ahead += 1
+        elif j["kind"] == "transcribe" and j.get("audio_seconds"):
+            # Whisper doesn't report progress: go by how fast the last few were on this machine
+            speeds = [float(str(h["speed"]).rstrip("x")) for h in snap["history"]
+                      if h["kind"] == "transcribe" and h.get("speed") and h.get("model") == j.get("model")][:5]
+            total = j["audio_seconds"] / max(0.1, statistics.median(speeds) if speeds else 10)
+            j["percent"] = min(95, int(100 * (now - j["started"]) / max(1, total)))
+            j["estimated"] = True
+    return snap
+
+
+def headline(active):
+    """The job worth showing on a dashboard, as plain fields; empty strings when idle."""
+    j = next((j for j in active if j["kind"] == "translate" and j.get("stage") != "waiting for a slot"),
+             next((j for j in active if j["kind"] == "transcribe"), None))
+    if not j:
+        return {"title": "", "kind": "", "text": "", "percent": None}
+    text = f"{j.get('done', 0)} / {j['total']}" if j.get("total") else f"~{j['percent']}%" if j["percent"] is not None else "…"
+    return {"title": j["title"], "kind": j["kind"], "text": text, "percent": j["percent"]}
 
 
 class Jobs:

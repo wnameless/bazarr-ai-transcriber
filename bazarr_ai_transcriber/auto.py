@@ -125,6 +125,9 @@ class Auto:
         self._refreshing = threading.Lock()
         self.plan_error = None
         self.jobs = None  # set by the server so we can tell when Bazarr actually calls us
+        self._find = None  # -> our job behind the current step, for the status page
+        self._batch = None  # {"done", "budget"} while a run is going
+        self._last_plan = []
         threading.Thread(target=self._loop, daemon=True, name="auto-scheduler").start()
 
     # ---------------- state ----------------
@@ -263,6 +266,7 @@ class Auto:
         order = {"forced": 0, "eligible": 1, "waiting": 2, "skipped": 3}
         out.sort(key=lambda x: (order[x["state"]], -x["age_days"]))
         self._preview = (time.time(), out)
+        self._last_plan = out
         return out
 
     def _sources(self, detail, target, made=()):
@@ -276,8 +280,28 @@ class Auto:
         return subs
 
     # ---------------- execution ----------------
-    def _set(self, **kw):
+    def _set(self, find=None, **kw):
+        self._find = find
         self.state["current"] = kw or None
+
+    def current(self):
+        """The item being processed, with the id of our running job for it (when there is one)."""
+        cur, find = self.state.get("current"), self._find
+        job = find() if cur and find else None
+        return {**cur, "job": job["id"] if job and job["status"] == "running" else None} if cur else None
+
+    def batch(self):
+        """How far the run is: items finished, items still to do (the current one included)."""
+        b = self._batch
+        if not b:
+            return None
+        forced = set(self.state["forced"])
+        due = sum(p["state"] == "eligible" and p["key"] not in forced and p["key"] not in b["attempted"]
+                  for p in self._last_plan)
+        cur = self.state.get("current")
+        now = 1 if cur and cur["key"] not in forced else 0
+        may = b["ignore_pause"] or not self.state.get("paused")
+        return {"done": b["done"], "left": len(forced) + now + (min(max(0, b["budget"] - now), due) if may else 0)}
 
     def run(self, manual=False):
         if not self.running.acquire(blocking=False):
@@ -293,6 +317,7 @@ class Auto:
             done_today = self.state["processed_today"].get(today, 0)
             budget = int(c["max_per_run"])
             attempted = set()
+            self._batch = {"done": 0, "budget": budget, "attempted": attempted, "ignore_pause": ignore_pause}
             full = []
             stop = False
             while not stop:
@@ -319,6 +344,7 @@ class Auto:
                         done_today += 1
                         if it["state"] != "forced":
                             budget -= 1
+                    self._batch.update(done=len(results), budget=budget)
                 if it["key"] in self.state["forced"]:
                     self.state["forced"].remove(it["key"])
                 self.state["processed_today"] = {today: done_today}
@@ -333,6 +359,7 @@ class Auto:
         finally:
             self.state["last_run"] = time.time()
             self.state["last_result"] = results
+            self._batch = None
             self._set()
             self._preview = (0, None)
             self.save()
@@ -365,49 +392,51 @@ class Auto:
         if delivered and time.time() - delivered > SAVE_GRACE:
             raise RuntimeError(f"Bazarr received the {what} but did not save it; see Bazarr's log")
 
-    def _translation_started(self, since):
+    def _job(self, kind, since, name=None):
+        """Our newest job of this kind since then. `name`: only the one for this file (subtitle or
+        video); jobs somebody else started in the meantime are not ours."""
         if not self.jobs:
-            return True
+            return None
         snap = self.jobs.snapshot()
-        return any(j["kind"] == "translate" and j["started"] >= since for j in snap["active"] + snap["history"])
+        found = [j for j in snap["active"] + snap["history"] if j["kind"] == kind and j["started"] >= since]
+        if name:
+            key = "subtitle" if kind == "translate" else "title"
+            found = [j for j in found if j.get(key) == name] or [j for j in found if j.get(key) in (None, "", "(unknown)")]
+        return max(found, key=lambda j: j["started"], default=None)
 
     def _translate(self, bz, it, title, src, target):
         """Ask Bazarr to translate; returns True when the target subtitle shows up."""
         label = f"{src['code2']}{'' if src.get('path') else ' (embedded)'}"
-        self._set(key=it["key"], title=title, step=f"translating {label} → {target}")
         since = time.time() - 1
+        ours = lambda: self._job("translate", since, os.path.basename(src["path"]) if src.get("path") else None)
+        self._set(key=it["key"], title=title, step=f"translating {label} → {target}", find=ours)
         bz.translate(it, src, target)
         # Bazarr runs it as a background job; if our API isn't called soon, Bazarr gave up
         # (typically an image-based embedded track) and the next source should be tried.
         deadline = time.time() + self.c().get("translate_start_timeout", 90)
-        while not self._translation_started(since):
+        while self.jobs and not ours():
             if time.time() > deadline:
                 return False
             time.sleep(5)
-        done = lambda d: (target not in [m["code2"] for m in d.get("missing_subtitles", [])]
-                          or any(s.get("code2") == target for s in d.get("subtitles", [])))
+        there = lambda d: (target not in [m["code2"] for m in d.get("missing_subtitles", [])]
+                           or any(s.get("code2") == target for s in d.get("subtitles", [])))
         end = time.time() + self.c()["translate_timeout"]
         while time.time() < end:
             time.sleep(WAIT_POLL)
-            failed = self._translation_failed(since)
-            if failed:
-                if "quota" in failed.lower():
-                    raise OutOfQuota(failed)
-                raise RuntimeError(f"translation failed: {failed}")
-            delivered = self._delivered("translate", since)
-            if done(bz.item(it)):
+            job = ours()  # None: cleared from the history, so it has finished
+            if job and job["status"] == "failed":
+                error = job.get("error") or "failed"
+                if "quota" in error.lower():
+                    raise OutOfQuota(error)
+                raise RuntimeError(f"translation failed: {error}")
+            # The target can be there before the translation is: a post-processing script that converts
+            # Simplified to Traditional Chinese writes one as soon as the source is saved.
+            if job and job["status"] == "running":
+                continue
+            if there(bz.item(it)):
                 return True
-            self._check_saved(delivered, f"{target} translation")
+            self._check_saved(job and job["finished"], f"{target} translation")
         raise TimeoutError(f"timed out waiting for {target} translation")
-
-    def _translation_failed(self, since):
-        """Error text of a translation job of ours that failed after `since` (Bazarr would just log it)."""
-        if not self.jobs:
-            return None
-        for j in self.jobs.snapshot()["history"]:
-            if j["kind"] == "translate" and j["started"] >= since and j["status"] == "failed":
-                return j.get("error") or "failed"
-        return None
 
     def process(self, bz, it, targets):
         """Fill every target language the item is missing. Whisper runs at most once: its
@@ -464,9 +493,11 @@ class Auto:
             steps.append(f"Whisper offered nothing (audio {audio or 'unknown'})")
             return False
         lang = pick.get("language")
-        self._set(key=it["key"], title=title, step=f"transcribing {lang} audio")
         before = {s.get("path") for s in detail.get("subtitles", [])}
         since = time.time() - 1
+        video = os.path.splitext(os.path.basename(detail.get("path") or ""))[0]
+        self._set(key=it["key"], title=title, step=f"transcribing {lang} audio",
+                  find=lambda: self._job("transcribe", since, video))
         bz.manual_download(it, pick)
         detail = self._wait_for(bz, it, lambda d: any(s.get("code2") == lang and s.get("path") and
                                                       s.get("path") not in before for s in d.get("subtitles", [])),

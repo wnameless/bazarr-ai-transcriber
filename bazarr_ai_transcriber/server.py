@@ -20,7 +20,7 @@ from .setup import Setup, SetupError
 from .update import Updater
 from .auto import Auto
 from .config import Config
-from .jobs import Jobs
+from .jobs import Jobs, headline, with_progress
 from .segment import to_srt
 from .series_glossary import SeriesGlossary
 from .translate import Translator
@@ -206,13 +206,14 @@ def create_app(config_path):
         l_eng, l_cfg = llm_engine()
         a_ok, a_why = a_eng.available()
         l_ok, l_why = l_eng.available()
+        snap = with_progress(jobs.snapshot())
         return {
             "version": __version__, "config_path": cfg.path, "config_error": cfg.error,
             "asr": {"engine": a_eng.name, "model": a_cfg["model"], "available": a_ok, "detail": a_why},
             "translate": {"engine": l_cfg["engine"], "model": l_eng.cfg.get("model"), "effort": l_eng.cfg.get("effort"),
                           "available": l_ok, "detail": l_why,
                           "chain": l_eng.status() if isinstance(l_eng, llm.Chain) else None},
-            **jobs.snapshot(), "history_size": jobs.history.maxlen,
+            **snap, "headline": headline(snap["active"]), "history_size": jobs.history.maxlen,
         }
 
     def auto_status(preview=True):
@@ -220,7 +221,7 @@ def create_app(config_path):
         out = {"enabled": c["enabled"], "paused": auto.state["paused"], "time": c["time"],
                "wait_days": c["wait_days"], "max_per_run": c["max_per_run"], "target": as_list(c["target_language"]),
                "next_run": auto.next_run().strftime("%Y-%m-%d %H:%M"), "running": auto.running.locked(),
-               "current": auto.state.get("current"), "last_run": auto.state.get("last_run"),
+               "current": auto.current(), "batch": auto.batch(), "last_run": auto.state.get("last_run"),
                "last_result": auto.state.get("last_result", []), "skipped": auto.state.get("skipped", {}),
                "forced": list(auto.state.get("forced", []))}
         if preview:
